@@ -22,8 +22,10 @@ export function cleanTitle(t) {
   const s = t.replace(/^(\s*\[[^\]]*\]\s*)+/, '').replace(/^[a-z]+\([^)]*\):\s*/, '').trim();
   // Keep a leading lowercase name like "torchao:" as it is.
   const out = /^[a-z0-9_.-]+:/.test(s) ? s : s.charAt(0).toUpperCase() + s.slice(1);
-  // House style: the project is "torchao", and ranges use an en dash.
-  return out.replace(/\bTorchAO\b/g, 'torchao').replace(/(\d)-(\d)/g, '$1–$2');
+  // House style: the project is "torchao", CUDA in capitals, curly apostrophes, and number ranges
+  // (0.29-0.33) use an en dash, but not names like Qwen3-8B or Llama-3-8B.
+  return out.replace(/\bTorchAO\b/g, 'torchao').replace(/\bcuda\b/g, 'CUDA').replace(/(\w)'(\w)/g, '$1’$2')
+    .replace(/(?<![A-Za-z\d.])(\d+(?:\.\d+)*)-(\d+(?:\.\d+)*)(?![A-Za-z\d])/g, '$1–$2');
 }
 
 export const repoName = (repo) => NAMES[repo] || repo.split('/')[1];

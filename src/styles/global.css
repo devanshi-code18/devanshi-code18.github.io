@@ -485,3 +485,5 @@ html[data-dir="prev"]::view-transition-new(root) { animation: vt-in-left .24s ea
 @keyframes fr-pen { 0% { stroke-dashoffset: 1; opacity: 1; } 14% { stroke-dashoffset: 0; } 72% { stroke-dashoffset: 0; opacity: 1; } 84%, 100% { stroke-dashoffset: 0; opacity: 0; } }
 @keyframes fr-drop { 0% { transform: translateY(-34px); opacity: 0; } 10% { opacity: 1; } 26% { transform: none; } 32% { transform: translateY(-5px); } 38% { transform: none; } 82% { transform: none; opacity: 1; } 94%, 100% { transform: none; opacity: 0; } }
 @keyframes fr-rays { 0%, 30% { opacity: 0; } 38%, 80% { opacity: 1; } 92%, 100% { opacity: 0; } }
+
+.nw { white-space: nowrap; }
