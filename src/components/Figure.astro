@@ -11,6 +11,10 @@ if (!svg) throw new Error(`Missing figure: ${name}`);
 <div class={`fig fig-${name} ${cls}`.trim()} role="img" aria-label={label} set:html={svg} />
 
 <script>
+  // Pen-on-paper figures run on their own SVG clock; with reduced motion, show them finished and still.
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll('svg[data-smil]').forEach((s) => { s.pauseAnimations(); s.setCurrentTime(Number(s.dataset.hold) || 0); });
+  }
   const figs = [...document.querySelectorAll('.fig')];
   if (figs.length && document.documentElement.classList.contains('figs-js')) {
     // .done drops the transitions once the play should be over, so a figure always lands on its

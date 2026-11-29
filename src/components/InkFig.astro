@@ -14,11 +14,6 @@ if (!f) throw new Error(`Missing figure: ${name}`);
 const tick = (cx, cy, k) => `<path pathLength="1" style="--k:${k}" d="M${cx - 6} ${cy - 1} L${cx - 1} ${cy + 5} L${cx + 9} ${cy - 9}"/>`;
 const overlays = {
   judge: (f.ticks || []).map(([x, y], k) => tick(x, y, k)).join(''),
-  reviewer: [
-    `<path pathLength="1" style="--k:0" d="M206 172 C 150 170 132 180 136 189 C 140 199 200 201 252 197 C 286 194 292 182 270 176 C 252 171 226 171 214 173"/>`,
-    `<path pathLength="1" style="--k:1" d="M292 281 q 11 -5 22 0 t 22 0 t 22 0 t 22 0"/>`,
-    `<path pathLength="1" style="--k:2" d="M116 236 l 9 -9 M120 240 l 9 -9"/>`,
-  ].join(''),
 };
 ---
 <div class={`figr figr-${name} ${cls}`.trim()} role="img" aria-label={label}>

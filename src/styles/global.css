@@ -473,7 +473,6 @@ html[data-dir="prev"]::view-transition-new(root) { animation: vt-in-left .24s ea
   .figr-fork-safe .part { animation: fr-pulse 2.4s ease-in-out infinite; animation-delay: calc(var(--k) * .3s); }
   .figr-tied-weights .base { transform-origin: 50% 9%; animation: fr-settle 5.5s ease-in-out infinite; }
   .figr-judge .ov path { animation: fr-pen 4.8s ease-in-out infinite; animation-delay: calc(var(--k) * .45s); }
-  .figr-reviewer .ov path { animation: fr-pen 5.2s ease-in-out infinite; animation-delay: calc(var(--k) * .9s); }
   .fig-wins.done .a.mv { animation: fr-drop 3.6s cubic-bezier(.3, .9, .4, 1) infinite; }
   .fig-wins.done .a:not(.mv) { animation: fr-rays 3.6s ease infinite; }
 }

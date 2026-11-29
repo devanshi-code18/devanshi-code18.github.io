@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import { SITE } from '../site.js';
 import CareerLine from '../components/CareerLine.astro';
-import InkFig from '../components/InkFig.astro';
+import Figure from '../components/Figure.astro';
 
 const main = SITE.career.filter((c) => !c.earlier);
 const earlier = SITE.career.filter((c) => c.earlier);
@@ -45,7 +45,7 @@ const stations = all.map(({ c, row }, i) => {
     <section class="block">
       <h2 class="label">Reviewing</h2>
       <div class="reviewing">
-        <InkFig name="reviewer" label="Papers being marked up in review." />
+        <Figure name="review-pen" label="A research paper being marked up by a pen." />
         <ul class="service">
           {SITE.reviewer.map((r) => <li>{r.href ? <a href={r.href}>{r.venue}</a> : <strong>{r.venue}</strong>}{r.what && <span>{r.what}</span>}{r.workshops && r.workshops.map(([name, href]) => <span class="sub"><a href={href}>{name}</a></span>)}</li>)}
         </ul>
