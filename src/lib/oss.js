@@ -6,6 +6,7 @@ const NAMES = { 'vllm-project/vllm': 'vLLM', 'pytorch/ao': 'torchao', 'vllm-proj
 
 // Used if GitHub can't be reached during the build.
 const FALLBACK = [
+  ['Dao-AILab/flash-attention', 3241, 'Plan decode split counts for the sliding window, not the KV capacity', '2026-11-29'],
   ['vllm-project/vllm', 66683, 'Keep the prompt prefix cacheable in agent workloads', '2026-11-25'],
   ['vllm-project/vllm', 66720, 'Don’t report sibling cache hits in n>1 prefill stats', '2026-11-24'],
   ['vllm-project/humming', 218, 'Data-parallel decode tiles for dense W4A16 on SM80', '2026-11-24'],
