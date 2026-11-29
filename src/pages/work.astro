@@ -29,12 +29,13 @@ const stations = all.map(({ c, row }, i) => {
 
     <CareerLine stations={stations} />
 
+    <h2 class="sr-only">Roles</h2>
     <ol class="roles">
       {main.map((c, k) => (
         <li class="role" data-station={`role-${k}`} tabindex="-1">
           <p class="when">{c.dates}</p>
           <div class="role-text">
-            <h2><span class="ink-hl">{c.role}<span class="sep"> · </span><span class="org">{c.org}</span><svg class="ink-ul" aria-hidden="true"><path pathLength="1" /></svg></span></h2>
+            <h3><span class="ink-hl">{c.role}<span class="sep"> · </span><span class="org">{c.org}</span><svg class="ink-ul" aria-hidden="true"><path pathLength="1" /></svg></span></h3>
             <p class="line" set:html={c.line} />
           </div>
         </li>
@@ -44,7 +45,7 @@ const stations = all.map(({ c, row }, i) => {
     <section class="block">
       <h2 class="label">Reviewing</h2>
       <div class="reviewing">
-        <InkFig name="reviewer" label="A stack of two-column papers with a fountain pen; review notes get circled and underlined on the top page." />
+        <InkFig name="reviewer" label="Papers being marked up in review." />
         <ul class="service">
           {SITE.reviewer.map((r) => <li>{r.href ? <a href={r.href}>{r.venue}</a> : <strong>{r.venue}</strong>}{r.what && <span>{r.what}</span>}{r.workshops && r.workshops.map(([name, href]) => <span class="sub"><a href={href}>{name}</a></span>)}</li>)}
         </ul>

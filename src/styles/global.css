@@ -157,7 +157,7 @@ a:hover { color: var(--text); text-decoration-color: currentColor; }
 .role .line { margin: .35rem 0 0; max-width: 34rem; text-wrap: pretty; }
 .role:first-child { border-top: 0; padding-top: .5rem; }
 .role .when { margin: 0; font-size: .9rem; color: var(--muted); }
-.role h2 { font-weight: 400; font-size: 1.25rem; letter-spacing: .01em; margin: 0 0 .4rem; }
+.role h3 { font-weight: 400; font-size: 1.25rem; letter-spacing: .01em; margin: 0 0 .4rem; }
 .role .org, .earlier .org { color: var(--muted); }
 .role .summary { margin: 0 0 .5rem; color: var(--muted); }
 .role ul { margin: 0; padding-left: 1.1em; max-width: 34rem; }
@@ -202,6 +202,7 @@ a:hover { color: var(--text); text-decoration-color: currentColor; }
 .service .sub a { display: inline; color: inherit; }
 .service .sub + .sub { margin-top: .15rem; }
 .service .sum { color: var(--text); font-size: .95rem; line-height: 1.5; margin-top: .3rem; text-wrap: pretty; }
+.service .sum.muted { color: var(--muted); font-size: .92rem; margin-top: .1rem; }
 
 /* every pull request */
 .repo-group + .repo-group { margin-top: 1.5rem; }
@@ -464,12 +465,13 @@ html[data-dir="prev"]::view-transition-new(root) { animation: vt-in-left .24s ea
 .figr .ov path { fill: none; stroke: var(--text); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .figr-awq .part { animation: fr-dial 4.2s ease-in-out infinite; animation-delay: calc(var(--k) * .6s); }
-  .figr-decode-tiles .part { animation: fr-token 1.5s ease-in-out infinite; animation-delay: calc(var(--k) * .11s); }
+  .figr-awq .p3 { animation: fr-reveal 4.2s ease-in-out infinite; animation-delay: 1.5s; }
+  .figr-decode-tiles .part { animation: fr-token 3s ease-in-out infinite; animation-delay: calc(var(--k) * .18s); }
   .figr-checkpoints .p0 { animation: fr-snip 2.8s ease-in-out infinite; }
   .figr-checkpoints .p1 { animation: fr-bob 2.8s ease-in-out infinite; }
   .figr-benchmarks .part { animation: fr-spin 4s linear infinite; }
   .figr-fork-safe .part { animation: fr-pulse 2.4s ease-in-out infinite; animation-delay: calc(var(--k) * .3s); }
-  .figr-tied-weights .base { transform-origin: 50% 9%; animation: fr-rock 4.6s ease-in-out infinite; }
+  .figr-tied-weights .base { transform-origin: 50% 9%; animation: fr-settle 5.5s ease-in-out infinite; }
   .figr-judge .ov path { animation: fr-pen 4.8s ease-in-out infinite; animation-delay: calc(var(--k) * .45s); }
   .figr-reviewer .ov path { animation: fr-pen 5.2s ease-in-out infinite; animation-delay: calc(var(--k) * .9s); }
   .fig-wins.done .a.mv { animation: fr-drop 3.6s cubic-bezier(.3, .9, .4, 1) infinite; }
@@ -480,10 +482,14 @@ html[data-dir="prev"]::view-transition-new(root) { animation: vt-in-left .24s ea
 @keyframes fr-snip { 0%, 36%, 100% { transform: rotate(0); } 9% { transform: rotate(-12deg); } 18% { transform: rotate(0); } 27% { transform: rotate(-12deg); } }
 @keyframes fr-bob { 0%, 30%, 100% { transform: none; } 62% { transform: translateY(4%); } }
 @keyframes fr-spin { to { transform: rotate(360deg); } }
-@keyframes fr-pulse { 0%, 34%, 100% { transform: none; } 13% { transform: scale(1.4); } }
-@keyframes fr-rock { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(2deg); } 75% { transform: rotate(-2deg); } }
+@keyframes fr-pulse { 0%, 34%, 100% { transform: none; } 13% { transform: scale(1.15); } }
+@keyframes fr-settle { 0%, 52%, 100% { transform: rotate(0); } 8% { transform: rotate(2.4deg); } 18% { transform: rotate(-1.5deg); } 28% { transform: rotate(.8deg); } 37% { transform: rotate(-.35deg); } 45% { transform: rotate(.12deg); } }
+@keyframes fr-reveal { 0% { clip-path: inset(0 100% 0 0); opacity: 1; } 22%, 84% { clip-path: inset(0 0 0 0); opacity: 1; } 94%, 100% { clip-path: inset(0 0 0 0); opacity: 0; } }
 @keyframes fr-pen { 0% { stroke-dashoffset: 1; opacity: 1; } 14% { stroke-dashoffset: 0; } 72% { stroke-dashoffset: 0; opacity: 1; } 84%, 100% { stroke-dashoffset: 0; opacity: 0; } }
 @keyframes fr-drop { 0% { transform: translateY(-34px); opacity: 0; } 10% { opacity: 1; } 26% { transform: none; } 32% { transform: translateY(-5px); } 38% { transform: none; } 82% { transform: none; opacity: 1; } 94%, 100% { transform: none; opacity: 0; } }
 @keyframes fr-rays { 0%, 30% { opacity: 0; } 38%, 80% { opacity: 1; } 92%, 100% { opacity: 0; } }
 
 .nw { white-space: nowrap; }
+
+/* Phones: tighter gaps between Open source cards. */
+@media (max-width: 40rem) { .oss-card { padding-bottom: 1.5rem; } .oss-grid { gap: 2rem; } }
