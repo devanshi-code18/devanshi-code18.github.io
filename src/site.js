@@ -26,43 +26,43 @@ export const SITE = {
   // with a hand-inked figure that keeps moving (src/components/InkFig.astro).
   oss: [
     {
-      fig: 'awq',
-      alt: 'Three slabs of model weights, each with its own small dial whose needle settles, and a check mark.',
-      title: 'AWQ models like Qwen3-8B now give the right answers in vLLM (0% → 86% on GSM8K).',
-      repo: 'vLLM',
-      prs: [['#69002', 'https://github.com/vllm-project/vllm/pull/69002']],
-    },
-    {
       fig: 'decode-tiles',
-      alt: 'A GPU on a circuit board with a stream of tiles flowing out of it, with speed lines.',
-      title: 'Up to 8% faster int4 decoding for Qwen3-8B on A100.',
+      alt: 'A GPU streaming tiles out, with speed lines.',
+      title: 'Up to 1.46× faster int4 decode kernels and 8% faster Qwen3-8B decoding on A100.',
       repo: 'Humming',
       prs: [['#218', 'https://github.com/vllm-project/humming/pull/218']],
     },
     {
+      fig: 'awq',
+      alt: 'Three weight blocks, each with its own dial.',
+      title: 'torchao AWQ checkpoints like Qwen3-8B now give the right answers in vLLM (0% → 86% on GSM8K).',
+      repo: 'vLLM',
+      prs: [['#69002', 'https://github.com/vllm-project/vllm/pull/69002']],
+    },
+    {
       fig: 'checkpoints',
-      alt: 'Scissors snip the old tag off a tied stack of files, and the files drop into an open box.',
-      title: 'All 21 official PyTorch quantized checkpoints load again.',
+      alt: 'Scissors cut an old tag; files drop into a box.',
+      title: 'All 21 official torchao checkpoint configs load again, up from 6.',
       repo: 'torchao',
       prs: [['#5092', 'https://github.com/pytorch/ao/pull/5092']],
     },
     {
       fig: 'benchmarks',
-      alt: 'A stopwatch with a sweeping hand times a chip on the track, while a database cylinder is crossed out.',
-      title: 'vLLM benchmarks now time the model, not the cache.',
+      alt: 'A stopwatch timing a chip; the cache crossed out.',
+      title: 'vLLM benchmark warmups no longer make the first request look 4–5× faster.',
       repo: 'vLLM',
-      prs: [['#66701', 'https://github.com/vllm-project/vllm/pull/66701'], ['#66720', 'https://github.com/vllm-project/vllm/pull/66720']],
+      prs: [['#66701', 'https://github.com/vllm-project/vllm/pull/66701']],
     },
     {
       fig: 'fork-safe',
-      alt: 'One process branches into four, and each of the four has its own GPU chip that lights up in turn.',
+      alt: 'One process forks into four, each with its own GPU.',
       title: 'torchao no longer crashes vLLM’s GPU workers on import.',
       repo: 'torchao',
       prs: [['#5087', 'https://github.com/pytorch/ao/pull/5087'], ['#5088', 'https://github.com/pytorch/ao/pull/5088']],
     },
     {
       fig: 'tied-weights',
-      alt: 'A balance scale gently rocking, with two identical weight blocks on its pans and a chain between them.',
+      alt: 'A balance scale with two matching weight blocks.',
       title: 'Tied-weight models like Phi-4-mini AWQ load in Transformers 5.',
       repo: 'torchao',
       prs: [['#5152', 'https://github.com/pytorch/ao/pull/5152']],
@@ -80,9 +80,9 @@ export const SITE = {
       line: 'Feature-flag service for 50+ engineers.' },
     { org: 'Meta', role: 'Software Engineer Intern', dates: 'Summer 2024', start: 2024.42,
       line: 'Login migration for 64M+ users.' },
-    { earlier: true, org: 'Center for Energy Research', href: 'https://cer.ucsd.edu/', role: 'Software Engineer Intern', dates: '2022 – 2024', start: 2022.67 },
+    { earlier: true, org: 'Center for Energy Research', href: 'https://cer.ucsd.edu/', role: 'Software Engineer Intern', dates: '2022–2024', start: 2022.67 },
     { earlier: true, org: 'Flow Physics Lab', href: 'https://flowphysics.ucsd.edu/', role: 'Student Researcher', dates: 'Summer 2023', start: 2023.42, note: '<a href="https://escholarship.org/uc/item/8rs4v3pq">Paper</a>' },
-    { earlier: true, org: 'RoboSub', role: 'Embedded Systems Engineer', dates: '2021 – 2023', start: 2021.83 },
+    { earlier: true, org: 'RoboSub', role: 'Embedded Systems Engineer', dates: '2021–2023', start: 2021.83 },
     { earlier: true, org: 'COSMOS', href: 'https://jacobsschool.ucsd.edu/cosmos', role: 'Teaching Assistant', dates: 'Summer 2022', start: 2022.42 },
   ],
 
@@ -94,7 +94,7 @@ export const SITE = {
       ['Trustworthy Evolution of AI Agents (Trust4RSI-Agent) Workshop', 'https://trust4rsi-agent.github.io/AAAI2027/'],
     ] },
     { venue: 'World Wide Web Conference (WWW 2027)', href: 'https://www2027.thewebconf.org/', workshops: [['LLM and Agents for Recommendation Systems (LARS) Workshop', 'https://www2027.thewebconf.org/workshops/#workshop-lars']] },
-    { venue: 'ACM International Conference on Web Search and Data Mining (WSDM 2027)', href: 'https://www.wsdm-conference.org/2027/', workshops: [['AutoResearch for IR & RecSys Workshop', 'https://www.wsdm-conference.org/2027/accepted-workshops.html']] },
+    { venue: 'ACM International Conference on Web Search and Data Mining (WSDM 2027)', href: 'https://www.wsdm-conference.org/2027/', workshops: [['AutoResearch for Information Retrieval and Recommender Systems Workshop', 'https://www.wsdm-conference.org/2027/accepted-workshops.html']] },
   ],
   // sponsors: the two biggest (SVIC: its Leadership Council tier; Cal Hacks: first two "presented by";
   // LA AI: largest sponsor prize pools). teams: how many teams she judged (fill in when known).
@@ -106,7 +106,7 @@ export const SITE = {
   wins: [
     { name: 'Meta Global Hackathon', what: 'Judges’ Choice, 2026' },
     { name: 'Base × Ohara Buildathon', what: 'Prize winner, 2025', summary: 'An RSVP and voting app on Base, built in under 2 hours with Ohara’s AI agents: stake USDC to commit, get it back on showing up.' },
-    { name: 'TreeHacks 2025', what: '2nd prize, Liquid AI Edge AI track · solo', href: 'https://devpost.com/software/optimized-convolution-kernels-for-edge-ai',
+    { name: 'TreeHacks', what: '2nd prize, Liquid AI Edge AI track, 2025 · solo', href: 'https://devpost.com/software/optimized-convolution-kernels-for-edge-ai',
       summary: 'ExecuTorch convolution operators for phones that pick a direct or FFT kernel by filter size, for faster on‑device inference.' },
   ],
 };
