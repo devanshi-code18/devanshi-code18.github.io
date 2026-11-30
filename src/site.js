@@ -73,7 +73,7 @@ export const SITE = {
   // hand-inked career line at the top of the page.
   career: [
     { org: 'Meta', role: 'Systems Engineer II', dates: 'Aug 2026 – now', start: 2026.58,
-      line: '$15.34M/yr GPU inference savings on video ranking.' },
+      line: '$15.34M/yr (1.2 MW) GPU inference savings on video ranking.' },
     { org: 'Meta', role: 'Software Engineer', dates: 'Apr 2025 – Jul 2026', start: 2025.25,
       line: 'Muse Spark 1.2 post-training data; 58% fewer unstructured account access reports.' },
     { org: 'Amazon', role: 'SDE Intern', dates: 'Fall 2024', start: 2024.67,
