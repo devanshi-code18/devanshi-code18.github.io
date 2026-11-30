@@ -45,7 +45,7 @@ const stations = all.map(({ c, row }, i) => {
     <section class="block">
       <h2 class="label">Reviewing</h2>
       <div class="reviewing">
-        <Figure name="review-pen" label="A research paper being marked up by a pen." />
+        <Figure name="review-pen" label="A stack of research papers; a pen marks up the top one." />
         <ul class="service">
           {SITE.reviewer.map((r) => <li>{r.href ? <a href={r.href}>{r.venue}</a> : <strong>{r.venue}</strong>}{r.what && <span>{r.what}</span>}{r.workshops && r.workshops.map(([name, href]) => <span class="sub"><a href={href}>{name}</a></span>)}</li>)}
         </ul>
