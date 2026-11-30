@@ -6,7 +6,10 @@ import { getMergedPRs, repoName, repoLogo, projectName, allMergedUrl } from '../
 import { fmtDate } from '../lib/posts.js';
 
 const merged = await getMergedPRs();
-const repos = [...new Set(merged.map((p) => p.repo))];
+// vLLM first, FlashAttention right below it, then the rest by latest merge.
+const FIRST = ['vllm-project/vllm', 'Dao-AILab/flash-attention'];
+const rank = (r) => (FIRST.includes(r) ? FIRST.indexOf(r) : FIRST.length);
+const repos = [...new Set(merged.map((p) => p.repo))].sort((a, b) => rank(a) - rank(b));
 ---
 <Base title="Open source" description="Devanshi Jain: fixes and speedups in vLLM, PyTorch (torchao) and Humming, from int4 kernels to quantized models and benchmarks.">
   <article class="page">
