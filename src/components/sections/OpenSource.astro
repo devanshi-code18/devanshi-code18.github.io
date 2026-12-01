@@ -1,66 +1,50 @@
 ---
-import OssCard from '../OssCard.astro';
-import { SITE } from '../../site.js';
+import Figure from '../Figure.astro';
+import InkFig from '../InkFig.astro';
 import { getAllPRs, repoName, repoLogo, projectName, allMergedUrl } from '../../lib/oss.js';
-import { OSS_GROUPS } from '../../oss-impact.js';
+import { OSS_REPOS } from '../../oss-list.js';
 
-const merged = await getAllPRs();
-// vLLM first, FlashAttention (and vLLM's fork of it) right below, then the rest. Inside each repo, merged first.
-const FIRST = ['vllm-project/vllm', 'Dao-AILab/flash-attention', 'vllm-project/flash-attention'];
-const rank = (r) => (FIRST.includes(r) ? FIRST.indexOf(r) : FIRST.length);
+// One block per repository: its ink figure, then each contribution as its own numbered item.
+const prs = await getAllPRs();
+const merged = new Set(prs.filter((p) => p.isMerged).map((p) => `${p.repo}#${p.number}`));
 const slug = (r) => r.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-const repos = [...new Set(merged.map((p) => p.repo))].sort((a, b) => rank(a) - rank(b));
-// Every contribution by impact (src/oss-impact.js); a pull request not described there yet still shows, by title.
-const listed = new Set(OSS_GROUPS.flatMap((g) => g.themes.flatMap((t) => t.items.flatMap((it) => it.prs.map((n) => `${g.repo}#${n}`)))));
-const groups = OSS_GROUPS.map((g) => ({ ...g, themes: [...g.themes] }));
-for (const r of repos) {
-  const extra = merged.filter((p) => p.repo === r && !listed.has(`${r}#${p.number}`));
-  if (!extra.length) continue;
-  let g = groups.find((x) => x.repo === r);
-  if (!g) { g = { repo: r, themes: [] }; groups.push(g); }
-  g.themes.push({ label: 'More', items: extra.map((p) => ({ prs: [p.number], text: p.title + '.' })) });
-}
-groups.sort((a, b) => rank(a.repo) - rank(b.repo));
+const listed = new Set(OSS_REPOS.flatMap((b) => b.items.flatMap((it) => it.prs.map(([r, n]) => `${r}#${n}`))));
+const blocks = OSS_REPOS.map((b) => {
+  const repos = [b.repo, ...(b.also || [])];
+  // a pull request not described in src/oss-list.js yet still shows, by its title
+  const extra = prs.filter((p) => repos.includes(p.repo) && !listed.has(`${p.repo}#${p.number}`))
+    .map((p) => ({ title: p.title, text: '', prs: [[p.repo, p.number]] }));
+  const isMerged = (it) => it.prs.some(([r, n]) => merged.has(`${r}#${n}`));
+  const items = [...b.items, ...extra].map((it, k) => ({ ...it, k, m: isMerged(it) }))
+    .sort((a, c) => (c.m - a.m) || (a.k - c.k));
+  return { ...b, items };
+});
+const nb = (t) => t.replace(/(\d) (ms|s|µs)\b/g, '$1\u00a0$2');
+const label = (r, n, home) => (r === home ? `#${n}` : `${repoName(r) === 'FlashAttention (vLLM)' ? 'vLLM fork' : repoName(r)} #${n}`);
 ---
 <section class="sec" id="open-source">
-    <h2 class="page-title">Open source</h2>
-    <p class="one-liner">Fixes and speedups in vLLM, PyTorch and FlashAttention.</p>
-
-    <section class="block">
-      <h3 class="label">Highlights</h3>
-      {SITE.oss.filter((item) => item.lead).map((item) => <OssCard item={item} lead />)}
-      <div class="oss-grid">
-        {SITE.oss.filter((item) => !item.lead).map((item) => <OssCard item={item} />)}
+  <h2 class="page-title">Open source</h2>
+  {blocks.map((b) => (
+    <div class="oss-repo" id={`oss-${slug(b.repo)}`}>
+      <div class="oss-fig">
+        {b.fig.svg ? <Figure name={b.fig.name} label={b.fig.alt} /> : <InkFig name={b.fig.name} label={b.fig.alt} />}
       </div>
-    </section>
-
-    <section class="block">
-      <h3 class="label">All contributions</h3>
-      {groups.map((g) => (
-        <div class="repo-group" id={`oss-${slug(g.repo)}`}>
-          <h4 class="repo-head">
-            {repoLogo(repoName(g.repo)) && <img class="logo logo-lg" src={repoLogo(repoName(g.repo))} alt="" width="112" height="112" />}
-            <a href={`https://github.com/${g.repo}`}>{projectName(repoName(g.repo))}</a>
-            {g.about && <span class="about">{g.about}</span>}
-          </h4>
-          <ol class="themes">
-            {g.themes.map((t, k) => (
-              <li>
-                <span class="k">{String(k + 1).padStart(2, '0')}</span>
-                <div class="theme">
-                  <strong>{t.label}</strong>
-                  <ul>
-                    {t.items.map((it) => (
-                      <li>{it.text.replace(/(\d) (ms|s|µs)\b/g, '$1\u00a0$2')} <span class="refs">{it.prs.map((n, x) => <>{x > 0 && ', '}<a href={`https://github.com/${g.repo}/pull/${n}`}>#{n}</a></>)}</span></li>
-                    ))}
-                  </ul>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-      ))}
-      <p class="more"><a href={allMergedUrl()}>All pull requests on GitHub →</a></p>
-    </section>
-
-  </section>
+      <div class="oss-body">
+        <h3 class="repo-head">
+          {repoLogo(repoName(b.repo)) && <img class="logo logo-lg" src={repoLogo(repoName(b.repo))} alt="" width="112" height="112" />}
+          <a href={`https://github.com/${b.repo}`}>{projectName(repoName(b.repo))}</a>
+          <span class="about">{b.about}</span>
+        </h3>
+        <ol class="contribs">
+          {b.items.map((it, i) => (
+            <li>
+              <span class="k">{String(i + 1).padStart(2, '0')}</span>
+              <p><strong>{it.title}</strong>{it.text && <>{' '}{nb(it.text)}</>} <span class="refs">{it.prs.map(([r, n], x) => <>{x > 0 && ', '}<a href={`https://github.com/${r}/pull/${n}`}>{label(r, n, b.repo)}</a></>)}</span></p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  ))}
+  <p class="more"><a href={allMergedUrl()}>All pull requests on GitHub →</a></p>
+</section>
