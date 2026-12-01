@@ -1,22 +1,20 @@
 ---
 import { SITE } from '../../site.js';
 import Figure from '../Figure.astro';
-
-// Reviewing: link only the acronym (the part in parentheses), or `part` when a name has none.
-const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const acro = (text, href, part) => {
-  const p = part || (text.match(/\(([^()]+)\)/) || [])[1];
-  const k = p ? text.indexOf(p) : -1;
-  if (!href || k < 0) return esc(text);
-  return `${esc(text.slice(0, k))}<a href="${href}">${esc(p)}</a>${esc(text.slice(k + p.length))}`;
-};
+// Reviewing: one row per venue (acronym first, full name muted), its track or workshops indented under it.
 ---
-    <section class="sec" id="reviewing">
-      <h2 class="page-title">Reviewing</h2>
-      <div class="reviewing">
-        <Figure name="review-pen" label="A stack of research papers; a pen marks up the top one." />
-        <ul class="service">
-          {SITE.reviewer.map((r) => <li><span class="venue" set:html={acro(r.venue, r.href, r.link)} />{r.what && <span>{r.what}</span>}{r.workshops && r.workshops.map(([name, href, part]) => <span class="sub" set:html={acro(name, href, part)} />)}</li>)}
-        </ul>
-      </div>
-    </section>
+<section class="sec" id="reviewing">
+  <h2 class="page-title">Reviewing</h2>
+  <div class="fig-list">
+    <Figure name="review-pen" label="A stack of research papers; a pen marks up the top one." />
+    <ul class="rows">
+      {SITE.reviewer.map((r) => (
+        <li>
+          <p><a class="ac" href={r.href}>{r.short}</a> <span class="full">{r.full}</span></p>
+          {r.what && <p class="sub">{r.what}</p>}
+          {r.workshops && r.workshops.map((w) => <p class="sub"><a class="ac" href={w.href}>{w.short}</a>{w.joined ? ' ' : ' '}<span class="full">{w.full}</span></p>)}
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>

@@ -1,24 +1,32 @@
 ---
 import { SITE } from '../../site.js';
 import Figure from '../Figure.astro';
-import InkFig from '../InkFig.astro';
-
-const groups = [
-  { title: 'Wins', fig: 'wins', alt: 'An ink blob drops onto a podium.', items: SITE.wins.map((w) => ({ name: w.name, href: w.href, what: w.what, summary: w.summary })) },
-  { title: 'Judging', fig: 'judge', ink: true, muted: true, alt: 'A laptop demo and a score sheet being ticked.', items: SITE.judge.map((r) => ({ name: r.venue, href: r.href, what: r.what, summary: [r.teams && `Judged ${r.teams} teams`, r.sponsors && `Sponsored by ${r.sponsors.join(' and ')}`].filter(Boolean).join(' · ') })) },
-];
+// Hackathons: wins, then judging; one row per event (event first, result after it, then one line).
+const sponsors = (r) => [r.teams && `Judged ${r.teams} teams`, r.sponsors && `Sponsored by ${r.sponsors.join(' and ')}`].filter(Boolean).join(' · ');
 ---
 <section class="sec" id="hackathons">
-    <h2 class="page-title">Hackathons</h2>
-    <div class="two-col">
-      {groups.map((g) => (
-        <section class="service-col">
-          <h3 class="label">{g.title}</h3>
-          {g.ink ? <InkFig name={g.fig} label={g.alt} /> : <Figure name={g.fig} label={g.alt} />}
-          <ul class="service">
-            {g.items.map((i) => <li>{i.href ? <a href={i.href}>{i.name}</a> : <strong>{i.name}</strong>}<span>{i.what}</span>{i.summary && <span class={g.muted ? 'sum muted' : 'sum'}>{i.summary}</span>}</li>)}
-          </ul>
-        </section>
-      ))}
+  <h2 class="page-title">Hackathons</h2>
+  <div class="fig-list">
+    <Figure name="wins" label="An ink blob drops onto a podium." />
+    <div>
+      <h3 class="label">Wins</h3>
+      <ul class="rows">
+        {SITE.wins.map((w) => (
+          <li>
+            <p>{w.href ? <a class="ac" href={w.href}>{w.name}</a> : <strong class="ac">{w.name}</strong>} <span class="full">{w.what}</span></p>
+            {w.summary && <p class="line">{w.summary}</p>}
+          </li>
+        ))}
+      </ul>
+      <h3 class="label">Judging</h3>
+      <ul class="rows">
+        {SITE.judge.map((r) => (
+          <li>
+            <p>{r.href ? <a class="ac" href={r.href}>{r.venue}</a> : <strong class="ac">{r.venue}</strong>} <span class="full">{r.what}</span></p>
+            {sponsors(r) && <p class="sub">{sponsors(r)}</p>}
+          </li>
+        ))}
+      </ul>
     </div>
-  </section>
+  </div>
+</section>

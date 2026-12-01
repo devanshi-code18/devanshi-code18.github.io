@@ -89,16 +89,21 @@ export const SITE = {
 
   // Peer review and judging. Only roles that are confirmed. Only the acronym in a name is the link
   // (the part in parentheses), or `link` / the workshop's 3rd field when a name has no acronym.
+  // Peer review, by venue. The acronym is the link; the full name follows it, muted.
   reviewer: [
-    { venue: 'International Conference on Learning Representations (ICLR 2027)', href: 'https://iclr.cc/Conferences/2027' },
-    { venue: 'Conference on Parsimony and Learning (CPAL 2027)', what: 'Proceedings Track (PMLR)', href: 'https://cpal.cc/' },
-    { venue: 'Conference of the Association for the Advancement of Artificial Intelligence 2027', link: 'Association for the Advancement of Artificial Intelligence', href: 'https://aaai.org/conference/aaai/aaai-27/', workshops: [
-      ['Deployable AI (DAI) Workshop', 'https://dai-workshop.github.io/'],
-      ['Trustworthy Evolution of AI Agents (Trust4RSI-Agent) Workshop', 'https://trust4rsi-agent.github.io/AAAI2027/'],
-      ['Evaluating AI Interventions: Causal and Longitudinal Human Effects (CALE-AI) Workshop', 'https://caleai.github.io/'],
+    { short: 'ICLR 2027', full: 'International Conference on Learning Representations', href: 'https://iclr.cc/Conferences/2027' },
+    { short: 'AAAI 2027', full: 'Conference of the Association for the Advancement of Artificial Intelligence', href: 'https://aaai.org/conference/aaai/aaai-27/', workshops: [
+      { short: 'DAI', full: 'Deployable AI Workshop', href: 'https://dai-workshop.github.io/' },
+      { short: 'Trust4RSI-Agent', full: 'Trustworthy Evolution of AI Agents Workshop', href: 'https://trust4rsi-agent.github.io/AAAI2027/' },
+      { short: 'CALE-AI', full: 'Evaluating AI Interventions: Causal and Longitudinal Human Effects Workshop', href: 'https://caleai.github.io/' },
     ] },
-    { venue: 'World Wide Web Conference (WWW 2027)', href: 'https://www2027.thewebconf.org/', workshops: [['LLM and Agents for Recommendation Systems (LARS) Workshop', 'https://www2027.thewebconf.org/workshops/#workshop-lars']] },
-    { venue: 'ACM International Conference on Web Search and Data Mining (WSDM 2027)', href: 'https://www.wsdm-conference.org/2027/', workshops: [['AutoResearch for Information Retrieval and Recommender Systems Workshop', 'https://www.wsdm-conference.org/2027/accepted-workshops.html', 'AutoResearch']] },
+    { short: 'WWW 2027', full: 'World Wide Web Conference', href: 'https://www2027.thewebconf.org/', workshops: [
+      { short: 'LARS', full: 'LLM and Agents for Recommendation Systems Workshop', href: 'https://www2027.thewebconf.org/workshops/#workshop-lars' },
+    ] },
+    { short: 'WSDM 2027', full: 'ACM International Conference on Web Search and Data Mining', href: 'https://www.wsdm-conference.org/2027/', workshops: [
+      { short: 'AutoResearch', full: 'for Information Retrieval and Recommender Systems Workshop', href: 'https://www.wsdm-conference.org/2027/accepted-workshops.html', joined: true },
+    ] },
+    { short: 'CPAL 2027', full: 'Conference on Parsimony and Learning', what: 'Proceedings Track (PMLR)', href: 'https://cpal.cc/' },
   ],
   // sponsors: the two biggest (SVIC: its Leadership Council tier; Cal Hacks: first two "presented by";
   // LA AI: largest sponsor prize pools). teams: how many teams she judged (fill in when known).

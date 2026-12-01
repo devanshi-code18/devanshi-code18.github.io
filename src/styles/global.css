@@ -635,3 +635,22 @@ mark.hl { color: var(--text); background: url("data:image/svg+xml,%3Csvg xmlns='
 @keyframes hl-in { to { background-size: 100% 82%; } }
 @media (prefers-reduced-motion: reduce) { mark.hl { animation: none; background-size: 100% 82%; } }
 @media print { mark.hl { animation: none; background-size: 100% 82%; } }
+
+/* Reviewing and Hackathons: a small figure beside rows; the venue or event leads each row */
+.fig-list { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); gap: 0 2.75rem; align-items: start; }
+.fig-list > .fig, .fig-list > .figr { position: sticky; top: 2.5rem; max-width: 11rem; margin: .25rem 0 0; }
+.fig-list .label { margin-top: 0; }
+.fig-list .label ~ .label { margin-top: 2.25rem; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { padding: .7rem 0; border-top: 1px solid var(--line); }
+.rows li:first-child { border-top: 0; padding-top: .1rem; }
+.rows p { margin: 0; line-height: 1.5; text-wrap: pretty; }
+.rows .ac { font-weight: 600; color: var(--text); }
+.rows .full { color: var(--muted); }
+.rows .sub { margin-top: .2rem; padding-left: 1.25rem; font-size: .92rem; color: var(--muted); }
+.rows .sub .ac { font-weight: 500; }
+.rows .line { margin-top: .25rem; font-size: .95rem; color: var(--text); }
+@media (max-width: 52rem) {
+  .fig-list { grid-template-columns: minmax(0, 1fr); }
+  .fig-list > .fig, .fig-list > .figr { position: static; max-width: 9.5rem; margin: 0 0 1.25rem; }
+}
