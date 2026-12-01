@@ -210,27 +210,36 @@ const EASE = '0.45 0 0.55 1';
 const drawIn = (c, s, e, f0, f1) => `<animate attributeName="stroke-dashoffset" dur="${c.dur}" ${c.rep} keyTimes="0;${c.kt(s)};${c.kt(e)};1" values="1.02;1.02;0;0"/><animate attributeName="opacity" dur="${c.dur}" ${c.rep} keyTimes="0;${c.kt(f0)};${c.kt(f1)};1" values="1;1;0;0"/>`;
 const rr = (x, y, w, h, r) => `M${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}H${x + r}Q${x} ${y + h} ${x} ${y + h - r}V${y + r}Q${x} ${y} ${x + r} ${y}Z`;
 
-// vllm#69886: one long KV row read serially, then cut at fixed points into parallel lanes that
-// are read at once and folded into one result, in order.
+// vllm#69886: one KV row with fixed cut marks. First one slow read across the whole row; then
+// four reads at once, one per piece; then the pieces fold left to right into one result.
 {
-  const c = clock(7), { kt, dur, rep } = c;
-  const tw = 56, th = 40, step = 64, X = 100, Y = 133, LG = 58, R0 = 220; // lanes from Y; the single row sits at R0
+  const c = clock(6.8), { kt, dur, rep } = c;
+  const tw = 50, th = 46, step = 58, X = 92, Y = 168, n = 8;
   let b = '';
-  for (let i = 0; i < 8; i++) {
-    const xb = X + i * step, lane = Math.floor(i / 2), pos = i % 2, dx = pos * step - i * step, dy = Y + lane * LG - R0;
-    b += `<g><animateTransform attributeName="transform" type="translate" dur="${dur}" ${rep} calcMode="spline" keyTimes="0;${kt(2.4)};${kt(3.1)};${kt(5.9)};${kt(6.6)};1" keySplines="0 0 1 1;${EASE};0 0 1 1;${EASE};0 0 1 1" values="0 0;0 0;${dx} ${dy};${dx} ${dy};0 0;0 0"/><path d="${rr(xb, R0, tw, th, 7)}" fill="#fff"/></g>`;
+  for (let i = 0; i < n; i++) b += `<path d="${rr(X + i * step, Y, tw, th, 7)}" fill="#fff"/>`;
+  const cut = (k) => X + k * step - 4;
+  for (const k of [2, 4, 6]) b += `<line x1="${cut(k)}" y1="${Y - 22}" x2="${cut(k)}" y2="${Y + th + 22}" stroke-dasharray="7 7"/>`;
+  // a tile is "read" when a sweep passes it: a small solid square appears inside
+  const SLOW = [0.3, 2.7], FAST = [3.2, 3.75], OFF0 = 2.95, OFF1 = 6.1;
+  for (let i = 0; i < n; i++) {
+    const tSlow = SLOW[0] + (SLOW[1] - SLOW[0]) * (i + 0.6) / n, tFast = FAST[0] + (FAST[1] - FAST[0]) * ((i % 2) + 0.6) / 2;
+    b += `<path d="${rr(X + i * step + 15, Y + 13, tw - 30, th - 26, 3)}" fill="${INK}" stroke="none" opacity="0"><animate attributeName="opacity" dur="${dur}" ${rep} keyTimes="0;${kt(tSlow)};${kt(tSlow + 0.08)};${kt(OFF0)};${kt(OFF0 + 0.12)};${kt(tFast)};${kt(tFast + 0.06)};${kt(OFF1)};${kt(OFF1 + 0.3)};1" values="0;0;1;1;0;0;1;1;0;0"/></path>`;
   }
-  const scan = (y0, x0, x1, t0, t1) => `<line x1="${x0}" y1="${y0 - 9}" x2="${x0}" y2="${y0 + th + 9}" stroke-width="4.5" opacity="0"><animateTransform attributeName="transform" type="translate" dur="${dur}" ${rep} keyTimes="0;${kt(t0)};${kt(t1)};1" values="0 0;0 0;${x1 - x0} 0;${x1 - x0} 0"/><animate attributeName="opacity" dur="${dur}" ${rep} keyTimes="0;${kt(t0 - 0.05)};${kt(t0)};${kt(t1)};${kt(t1 + 0.1)};1" values="0;0;1;1;0;0"/></line>`;
-  b += scan(R0, X - 8, X + 8 * step, 0.2, 2.2);
-  for (let l = 0; l < 4; l++) b += scan(Y + l * LG, X - 8, X + 2 * step, 3.3, 3.95);
-  const BX = 476, BY = Y + 1.5 * LG + th / 2 - 31, BW = 84, BH = 62, by = BY + BH / 2;
-  for (let l = 0; l < 4; l++) {
-    const ly = Y + l * LG + th / 2, s = 4.05 + l * 0.17;
-    b += `<path d="M244 ${ly}Q${(244 + BX) / 2} ${ly} ${BX - 8} ${by}" pathLength="1" stroke-dasharray="1 1.1" stroke-dashoffset="1.02">${drawIn(c, s, s + 0.4, 5.6, 5.9)}</path>`;
+  const sweep = (x0, x1, t0, t1) => `<line x1="${x0}" y1="${Y - 12}" x2="${x0}" y2="${Y + th + 12}" stroke-width="4.5" opacity="0"><animateTransform attributeName="transform" type="translate" dur="${dur}" ${rep} keyTimes="0;${kt(t0)};${kt(t1)};1" values="0 0;0 0;${x1 - x0} 0;${x1 - x0} 0"/><animate attributeName="opacity" dur="${dur}" ${rep} keyTimes="0;${kt(t0 - 0.05)};${kt(t0)};${kt(t1)};${kt(t1 + 0.1)};1" values="0;0;1;1;0;0"/></line>`;
+  b += sweep(X - 6, X + n * step - 2, ...SLOW);
+  for (let p = 0; p < 4; p++) b += sweep(X + p * 2 * step - 6, X + (p + 1) * 2 * step - 2, ...FAST);
+  // fold, in order: each piece drops a short arrow onto one line that runs left to right
+  const FY = Y + th + 84, mid = (p) => X + p * 2 * step + step - 4;
+  for (let p = 0; p < 4; p++) {
+    const s0 = 3.9 + p * 0.22;
+    b += `<path d="M${mid(p)} ${Y + th + 30}V${FY - 6}" pathLength="1" stroke-dasharray="1 1.1" stroke-dashoffset="1.02">${drawIn(c, s0, s0 + 0.18, OFF1, OFF1 + 0.3)}</path>`;
+    const x0 = p === 0 ? mid(0) : mid(p - 1), x1 = p === 3 ? X + n * step + 26 : mid(p);
+    if (p > 0) b += `<path d="M${x0} ${FY}H${x1}" pathLength="1" stroke-dasharray="1 1.1" stroke-dashoffset="1.02">${drawIn(c, s0 + 0.1, s0 + 0.3, OFF1, OFF1 + 0.3)}</path>`;
   }
-  b += `<path d="${rr(BX, BY, BW, BH, 9)}" fill="#fff" pathLength="1" stroke-dasharray="1 1.1" stroke-dashoffset="1.02">${drawIn(c, 4.75, 5.15, 5.6, 5.9)}</path>`;
-  b += `<path d="${rr(BX + 18, BY + 16, BW - 36, BH - 32, 4)}" fill="${INK}" stroke="none" opacity="0"><animate attributeName="opacity" dur="${dur}" ${rep} keyTimes="0;${kt(5.1)};${kt(5.25)};${kt(5.6)};${kt(5.9)};1" values="0;0;1;1;0;0"/></path>`;
-  card('split-kv', b, 5.3);
+  const RX0 = X + n * step + 30, s3 = 3.9 + 3 * 0.22 + 0.3;
+  b += `<path d="M${mid(3)} ${FY}H${RX0 - 4}M${RX0 - 16} ${FY - 10}L${RX0 - 4} ${FY}L${RX0 - 16} ${FY + 10}" pathLength="1" stroke-dasharray="1 1.1" stroke-dashoffset="1.02">${drawIn(c, s3, s3 + 0.25, OFF1, OFF1 + 0.3)}</path>`;
+  b += `<path d="${rr(RX0, FY - 24, 48, 48, 7)}" fill="${INK}" stroke="none" opacity="0"><animate attributeName="opacity" dur="${dur}" ${rep} keyTimes="0;${kt(s3 + 0.25)};${kt(s3 + 0.4)};${kt(OFF1)};${kt(OFF1 + 0.3)};1" values="0;0;1;1;0;0"/></path>`;
+  card('split-kv', b, 5.6);
 }
 
 // Dao#3241: a long KV row with a sliding window over its end. The split cuts start spread over
