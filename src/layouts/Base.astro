@@ -18,7 +18,7 @@ const nav = [
   { href: '/#hackathons', sec: 'hackathons', label: 'Hackathons', icon: 'hackathons' },
   { href: '/#blog', sec: 'blog', label: 'Blog', icon: 'writing', current: path.startsWith('/posts/') },
 ];
-// The laptop sidebar lists the sections, then the repositories with how many pull requests each has.
+// The laptop sidebar lists the sections; under Open source, each repository with how many pull requests it has.
 const side = nav.slice(1);
 const GROUPS = [
   ['vLLM', ['vllm-project/vllm'], 'vllm-project-vllm'],
@@ -84,14 +84,17 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
       <aside class="side" aria-label="Sections">
         <a class="brand" href="/" data-sec="top"><svg class="brand-mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M10.4 2.6C14.6 2.4 17.6 5.3 17.4 9.6 17.2 14 14.2 17.5 9.8 17.4 5.6 17.3 2.5 14.4 2.7 10 2.9 5.8 6.1 2.8 10.4 2.6Z" /></svg>Home</a>
         <nav class="side-nav">
-          {side.map((n) => <a href={n.href} data-sec={n.sec} aria-current={n.current ? 'location' : undefined}>{n.label}</a>)}
+          {side.map((n) => (
+            <>
+              <a href={n.href} data-sec={n.sec} aria-current={n.current ? 'location' : undefined}>{n.label}</a>
+              {n.sec === 'open-source' && repoCounts.length > 0 && (
+                <div class="side-repos">
+                  {repoCounts.map((g) => <a href={`/#oss-${g.id}`}>{g.label}<span class="n">{g.n}</span></a>)}
+                </div>
+              )}
+            </>
+          ))}
         </nav>
-        {repoCounts.length > 0 && (
-          <div class="side-repos">
-            <span class="side-label">pull requests</span>
-            {repoCounts.map((g) => <a href={`/#oss-${g.id}`}>{g.label}<span class="n">{g.n}</span></a>)}
-          </div>
-        )}
         <div class="side-links">{socials.map((l) => <a href={l.href}>{l.label}</a>)}</div>
       </aside>
       <div class="col">

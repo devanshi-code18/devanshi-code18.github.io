@@ -526,6 +526,8 @@ body:has(.hero) .site-footer { margin-top: 5rem; }
   .side .brand { display: flex; align-items: center; gap: .55rem; color: var(--text); font-size: 1.05rem; }
   .brand-mark { width: .85rem; height: .85rem; fill: var(--text); flex: none; }
   .side-nav, .side-repos, .side-links { display: flex; flex-direction: column; gap: .05rem; }
+  .side-repos { margin: .05rem 0 .35rem; }
+  .side-repos a { padding-left: 1.9rem; font-size: .88rem; padding-top: .2rem; padding-bottom: .2rem; }
   .side-nav a, .side-repos a, .side-links a { position: relative; padding: .28rem 0 .28rem 1rem; }
   /* the current section gets a short hand-inked stroke beside it */
   .side-nav a[aria-current]::before { content: ""; position: absolute; left: 0; top: .3rem; bottom: .3rem; width: 6px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 24' preserveAspectRatio='none'%3E%3Cpath d='M3.2 1.2Q1.7 7.5 3 12.2T2.7 22.8' fill='none' stroke='%23111' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / 100% 100%; }
