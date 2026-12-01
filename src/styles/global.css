@@ -108,7 +108,7 @@ body:has(.hero) main { display: flex; flex-direction: column; justify-content: c
 .one-liner a, .oss-card a, .career a, .service a, .pr-list a, .links a { color: var(--text); }
 .links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 1.25rem 0 0; font-size: .95rem; }
 .links a { display: inline-block; padding: .3rem 0; }
-a { text-decoration-color: rgba(17, 17, 17, .35); }
+a { text-decoration-color: rgba(17, 17, 17, .35); text-underline-offset: .2em; }
 a:hover { color: var(--text); text-decoration-color: currentColor; }
 .empty { color: var(--muted); font-size: 1rem; margin: 0; }
 .empty-art { display: block; width: 100%; max-width: 22rem; height: auto; margin: 0 0 1.25rem; }
@@ -574,3 +574,38 @@ body:has(.hero) .site-footer { margin-top: 5rem; }
 
 /* the intro runs as wide as the grid above it, so its lines don't break early */
 .hero .one-liner { max-width: 51rem; }
+
+/* Open source: section heading with its "all" link; one tab per repository */
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin: 0 0 1.75rem; }
+.sec-head .page-title { margin: 0; }
+.sec-more { flex: none; font-size: .9rem; color: var(--muted); }
+.oss-tabs { display: flex; gap: .25rem 1.75rem; overflow-x: auto; scrollbar-width: none; margin: 0 0 1.4rem; padding: 0 0 .1rem; border-bottom: 1px solid var(--line); }
+.oss-tabs::-webkit-scrollbar { display: none; }
+.oss-tabs [role="tab"] { position: relative; display: inline-flex; align-items: center; gap: .45rem; padding: .55rem 0 .75rem; color: var(--muted); text-decoration: none; white-space: nowrap; font-size: 1.02rem; transition: color .15s; }
+.oss-tabs [role="tab"]:hover, .oss-tabs [aria-selected="true"] { color: var(--text); }
+.oss-tabs .logo { width: 1.45rem; height: 1.45rem; opacity: .55; transition: opacity .15s; }
+.oss-tabs [aria-selected="true"] .logo, .oss-tabs [role="tab"]:hover .logo { opacity: 1; }
+.oss-tabs .n { font-size: .8rem; color: var(--faint); font-variant-numeric: tabular-nums; }
+/* the open tab gets a short hand-inked stroke under it */
+.oss-tabs [aria-selected="true"]::after { content: ""; position: absolute; left: -.1rem; right: -.1rem; bottom: -.2rem; height: 6px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 6' preserveAspectRatio='none'%3E%3Cpath d='M1.2 3.4Q15 1.6 30 3.1T58.8 2.6' fill='none' stroke='%23111' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / 100% 100%; }
+.oss-tabs [role="tab"]:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; border-radius: 2px; }
+.repo-about { margin: 0 0 .9rem; font-size: .92rem; color: var(--muted); }
+.repo-about a { color: var(--muted); }
+/* with scripts: only the open tab shows; the box eases to its height, panels cross-fade */
+.oss-panels.tabbed { display: grid; overflow: hidden; }
+.oss-panels.tabbed > .oss-repo { grid-area: 1 / 1; align-self: start; padding: 0; border-top: 0; opacity: 0; visibility: hidden; }
+.oss-panels.tabbed > .oss-repo.on { opacity: 1; visibility: visible; }
+.oss-panels.tabbed.ready { transition: height .25s ease; }
+.oss-panels.tabbed.ready > .oss-repo { transition: opacity .18s ease, visibility 0s linear .18s; }
+.oss-panels.tabbed.ready > .oss-repo.on { transition: opacity .18s ease .05s, visibility 0s; }
+@media (prefers-reduced-motion: reduce) { .oss-panels.tabbed.ready, .oss-panels.tabbed.ready > .oss-repo { transition: none; } }
+.oss-panels > .oss-repo { scroll-margin-top: 7rem; }
+/* numbered list: a thin rule ties the items together */
+.contribs { border-left: 1px solid var(--line); padding-left: .9rem; }
+.contribs .k { font-family: var(--mono); font-size: .76rem; }
+@media (max-width: 40rem) {
+  .sec-head { flex-wrap: wrap; row-gap: .35rem; }
+  .oss-tabs { gap: .25rem 1.4rem; margin-left: -1.25rem; margin-right: -1.25rem; padding-left: 1.25rem; padding-right: 1.25rem; }
+  .oss-panels > .oss-repo { scroll-margin-top: 5.5rem; }
+  .contribs { padding-left: .7rem; }
+}

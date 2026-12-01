@@ -1,12 +1,15 @@
 ---
-import { getAllPRs, repoName, repoLogo, projectName, allMergedUrl } from '../../lib/oss.js';
+import { getAllPRs, repoName, repoLogo, allMergedUrl } from '../../lib/oss.js';
 import { OSS_REPOS } from '../../oss-list.js';
 
-// One block per repository: its header, then each contribution as its own numbered item.
+// Open source: one tab per repository (name and pull-request count); the open tab shows each
+// contribution as its own numbered item. Each tab has an address (#oss-vllm ...), so the sidebar
+// and shared links open the right one. Without scripts, every repository shows, one after another.
 const prs = await getAllPRs();
 const merged = new Set(prs.filter((p) => p.isMerged).map((p) => `${p.repo}#${p.number}`));
-const slug = (r) => r.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const listed = new Set(OSS_REPOS.flatMap((b) => b.items.flatMap((it) => it.prs.map(([r, n]) => `${r}#${n}`))));
+const KEY = { 'vllm-project/vllm': 'vllm', 'Dao-AILab/flash-attention': 'flashattention', 'vllm-project/humming': 'humming', 'pytorch/ao': 'pytorch' };
+const TAB = { 'pytorch/ao': 'PyTorch' };
 const blocks = OSS_REPOS.map((b) => {
   const repos = [b.repo, ...(b.also || [])];
   // a pull request not described in src/oss-list.js yet still shows, by its title
@@ -15,31 +18,87 @@ const blocks = OSS_REPOS.map((b) => {
   const isMerged = (it) => it.prs.some(([r, n]) => merged.has(`${r}#${n}`));
   const items = [...b.items, ...extra].map((it, k) => ({ ...it, k, m: isMerged(it) }))
     .sort((a, c) => (c.m - a.m) || (a.k - c.k));
-  return { ...b, items };
+  const count = new Set(items.flatMap((it) => it.prs.map(([r, n]) => `${r}#${n}`))).size;
+  return { ...b, items, count, key: KEY[b.repo] || b.repo.split('/')[1], name: TAB[b.repo] || repoName(b.repo) };
 });
-const nb = (t) => t.replace(/(\d) (ms|s|µs)\b/g, '$1\u00a0$2');
+// keep numbers with their units, model names (Qwen3-8B) and ranges (1.12–3.68×) on one line
+const nb = (t) => t.replace(/(\d) (ms|s|µs)\b/g, '$1\u00a0$2').replace(/(?<=\d)-|-(?=\d)/g, '\u2011').replace(/(\d)–(\d)/g, '$1\u2060–\u2060$2');
 const label = (r, n, home) => (r === home ? `#${n}` : `${repoName(r) === 'FlashAttention (vLLM)' ? 'vLLM fork' : repoName(r)} #${n}`);
 ---
 <section class="sec" id="open-source">
-  <h2 class="page-title">Open source</h2>
-  {blocks.map((b) => (
-    <div class="oss-repo" id={`oss-${slug(b.repo)}`}>
-      <div class="oss-body">
-        <h3 class="repo-head">
-          {repoLogo(repoName(b.repo)) && <img class="logo logo-lg" src={repoLogo(repoName(b.repo))} alt="" width="112" height="112" />}
-          <a href={`https://github.com/${b.repo}`}>{projectName(repoName(b.repo))}</a>
-          <span class="about">{b.about}</span>
-        </h3>
+  <div class="sec-head">
+    <h2 class="page-title">Open source</h2>
+    <a class="sec-more" href={allMergedUrl()}>All pull requests →</a>
+  </div>
+  <div class="oss-tabs" role="tablist" aria-label="Repositories">
+    {blocks.map((b, i) => (
+      <a role="tab" id={`tab-${b.key}`} href={`#oss-${b.key}`} aria-controls={`oss-${b.key}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>
+        {repoLogo(repoName(b.repo)) && <img class="logo" src={repoLogo(repoName(b.repo))} alt="" width="112" height="112" loading="lazy" decoding="async" />}
+        <span>{b.name}</span><span class="n">{b.count}</span>
+      </a>
+    ))}
+  </div>
+  <div class="oss-panels">
+    {blocks.map((b, i) => (
+      <div class={i === 0 ? 'oss-repo on' : 'oss-repo'} role="tabpanel" id={`oss-${b.key}`} aria-labelledby={`tab-${b.key}`}>
+        <p class="repo-about">{b.about} <a href={`https://github.com/${b.repo}`}>{b.repo}</a></p>
         <ol class="contribs">
-          {b.items.map((it, i) => (
+          {b.items.map((it, n) => (
             <li>
-              <span class="k">{String(i + 1).padStart(2, '0')}</span>
-              <p><strong>{it.title}</strong>{it.text && <>{' '}{nb(it.text)}</>} <span class="refs">{it.prs.map(([r, n], x) => <>{x > 0 && ', '}<a href={`https://github.com/${r}/pull/${n}`}>{label(r, n, b.repo)}</a></>)}</span></p>
+              <span class="k">{String(n + 1).padStart(2, '0')}</span>
+              <p><strong>{it.title}</strong>{it.text && <>{' '}{nb(it.text)}</>} <span class="refs">{it.prs.map(([r, x], j) => <>{j > 0 && ', '}<a href={`https://github.com/${r}/pull/${x}`}>{label(r, x, b.repo)}</a></>)}</span></p>
             </li>
           ))}
         </ol>
       </div>
-    </div>
-  ))}
-  <p class="more"><a href={allMergedUrl()}>All pull requests on GitHub →</a></p>
+    ))}
+  </div>
 </section>
+
+<script>
+  const list = document.querySelector('.oss-tabs');
+  const box = document.querySelector('.oss-panels');
+  if (list && box) {
+    const tabs = [...list.querySelectorAll('[role="tab"]')];
+    const panels = [...box.querySelectorAll('[role="tabpanel"]')];
+    // addresses from before the tabs (#oss-vllm-project-vllm ...)
+    const OLD = { 'oss-vllm-project-vllm': 'oss-vllm', 'oss-dao-ailab-flash-attention': 'oss-flashattention', 'oss-vllm-project-humming': 'oss-humming', 'oss-pytorch-ao': 'oss-pytorch' };
+    box.classList.add('tabbed');
+    const fit = () => { const on = panels.find((p) => p.classList.contains('on')); if (on) box.style.height = `${on.offsetHeight}px`; };
+    const show = (id, focus) => {
+      const k = panels.findIndex((p) => p.id === id);
+      if (k < 0) return false;
+      tabs.forEach((t, i) => { t.setAttribute('aria-selected', String(i === k)); t.tabIndex = i === k ? 0 : -1; });
+      panels.forEach((p, i) => { p.classList.toggle('on', i === k); p.inert = i !== k; });
+      fit();
+      // keep the open tab in view when the tab row scrolls sideways (phones)
+      const t = tabs[k], l = t.offsetLeft - list.offsetLeft;
+      if (l < list.scrollLeft || l + t.offsetWidth > list.scrollLeft + list.clientWidth) list.scrollLeft = l - 16;
+      if (focus) t.focus();
+      return true;
+    };
+    const fromHash = () => { const h = decodeURIComponent(location.hash.slice(1)); return show(OLD[h] || h); };
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', (e) => {
+        e.preventDefault();
+        show(panels[i].id);
+        history.replaceState(null, '', `#${panels[i].id}`);
+      });
+    });
+    list.addEventListener('keydown', (e) => {
+      const k = tabs.indexOf(document.activeElement);
+      if (k < 0) return;
+      const to = { ArrowRight: k + 1, ArrowLeft: k - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      const j = (to + tabs.length) % tabs.length;
+      show(panels[j].id, true);
+      history.replaceState(null, '', `#${panels[j].id}`);
+    });
+    addEventListener('hashchange', fromHash);
+    if (!fromHash()) show(panels[0].id);
+    if (window.ResizeObserver) { const ro = new ResizeObserver(fit); panels.forEach((p) => ro.observe(p)); }
+    addEventListener('resize', fit);
+    requestAnimationFrame(() => box.classList.add('ready'));
+  }
+</script>
