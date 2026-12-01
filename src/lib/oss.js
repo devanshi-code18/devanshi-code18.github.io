@@ -86,10 +86,12 @@ export async function getOpenPRs() {
   return openCache;
 }
 
-// Merged and open pull requests together, newest first (merge date, or opening date while open).
+// Merged and open pull requests together (merge date, or opening date while open).
 export async function getAllPRs() {
   const [merged, open] = await Promise.all([getMergedPRs(), getOpenPRs()]);
-  return [...merged.map((p) => ({ ...p, date: p.merged })), ...open.map((p) => ({ ...p, date: p.created }))].sort((a, b) => b.date - a.date);
+  // merged first, newest first; then the ones still in review, newest first
+  return [...merged.map((p) => ({ ...p, date: p.merged, isMerged: true })), ...open.map((p) => ({ ...p, date: p.created, isMerged: false }))]
+    .sort((a, b) => (b.isMerged - a.isMerged) || (b.date - a.date));
 }
 
 export const allMergedUrl = () => {

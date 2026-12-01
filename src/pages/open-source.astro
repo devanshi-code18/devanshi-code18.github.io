@@ -6,7 +6,7 @@ import { getAllPRs, repoName, repoLogo, projectName, allMergedUrl } from '../lib
 import { fmtDate } from '../lib/posts.js';
 
 const merged = await getAllPRs();
-// vLLM first, FlashAttention (and vLLM's fork of it) right below, then the rest by latest date.
+// vLLM first, FlashAttention (and vLLM's fork of it) right below, then the rest. Inside each repo, merged first.
 const FIRST = ['vllm-project/vllm', 'Dao-AILab/flash-attention', 'vllm-project/flash-attention'];
 const rank = (r) => (FIRST.includes(r) ? FIRST.indexOf(r) : FIRST.length);
 const repos = [...new Set(merged.map((p) => p.repo))].sort((a, b) => rank(a) - rank(b));

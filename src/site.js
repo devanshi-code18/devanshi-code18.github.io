@@ -24,27 +24,14 @@ export const SITE = {
 
   // Open-source highlights, most impact first: one plain line each, no pronouns,
   // with a hand-inked figure that keeps moving (src/components/InkFig.astro).
+  // Highlights: merged first, then in review; six cards.
   oss: [
-    {
-      fig: 'rl-match', svg: true, lead: true,
-      alt: 'A die and a dumbbell on one loop; two curves merge into one.',
-      title: 'Trainer and vLLM sampler log-probs match bit for bit in RL: every token of 200 GRPO steps on Qwen3-1.7B, up from 65.6%.',
-      repo: 'vLLM',
-      prs: [['#70920', 'https://github.com/vllm-project/vllm/pull/70920'], ['#70917', 'https://github.com/vllm-project/vllm/issues/70917']],
-    },
     {
       fig: 'awq',
       alt: 'Three weight blocks, each with its own dial.',
       title: 'torchao AWQ checkpoints like Qwen3-8B now give the right answers in vLLM (0% → 86% on GSM8K).',
       repo: 'vLLM',
       prs: [['#69002', 'https://github.com/vllm-project/vllm/pull/69002']],
-    },
-    {
-      fig: 'split-kv', svg: true,
-      alt: 'One long row cut into parallel lanes.',
-      title: '4.6× faster batch-invariant decode: Qwen3-8B at 32k context, 70.2 → 15.1 ms per token on A100.',
-      repo: 'vLLM',
-      prs: [['#69886', 'https://github.com/vllm-project/vllm/pull/69886']],
     },
     {
       fig: 'window-splits', svg: true,
@@ -59,6 +46,13 @@ export const SITE = {
       title: 'Up to 1.46× faster int4 decode kernels and 8% faster Qwen3-8B decoding on A100.',
       repo: 'Humming',
       prs: [['#218', 'https://github.com/vllm-project/humming/pull/218']],
+    },
+    {
+      fig: 'split-kv', svg: true,
+      alt: 'One long row cut into parallel lanes.',
+      title: '4.6× faster batch-invariant decode: Qwen3-8B at 32k context, 70.2 → 15.1 ms per token on A100.',
+      repo: 'vLLM',
+      prs: [['#69886', 'https://github.com/vllm-project/vllm/pull/69886']],
     },
     {
       fig: 'same-bits', svg: true,
@@ -93,15 +87,17 @@ export const SITE = {
     { earlier: true, org: 'COSMOS', href: 'https://jacobsschool.ucsd.edu/cosmos', role: 'Teaching Assistant', dates: 'Summer 2022', start: 2022.42 },
   ],
 
-  // Peer review and judging. Only roles that are confirmed.
+  // Peer review and judging. Only roles that are confirmed. Only the acronym in a name is the link
+  // (the part in parentheses), or `link` / the workshop's 3rd field when a name has no acronym.
   reviewer: [
     { venue: 'Conference on Parsimony and Learning (CPAL 2027)', what: 'Proceedings Track (PMLR)', href: 'https://cpal.cc/' },
-    { venue: 'Conference of the Association for the Advancement of Artificial Intelligence 2027', href: 'https://aaai.org/conference/aaai/aaai-27/', workshops: [
+    { venue: 'Conference of the Association for the Advancement of Artificial Intelligence 2027', link: 'Association for the Advancement of Artificial Intelligence', href: 'https://aaai.org/conference/aaai/aaai-27/', workshops: [
       ['Deployable AI (DAI) Workshop', 'https://dai-workshop.github.io/'],
       ['Trustworthy Evolution of AI Agents (Trust4RSI-Agent) Workshop', 'https://trust4rsi-agent.github.io/AAAI2027/'],
+      ['Evaluating AI Interventions: Causal and Longitudinal Human Effects (CALE-AI) Workshop', 'https://caleai.github.io/'],
     ] },
     { venue: 'World Wide Web Conference (WWW 2027)', href: 'https://www2027.thewebconf.org/', workshops: [['LLM and Agents for Recommendation Systems (LARS) Workshop', 'https://www2027.thewebconf.org/workshops/#workshop-lars']] },
-    { venue: 'ACM International Conference on Web Search and Data Mining (WSDM 2027)', href: 'https://www.wsdm-conference.org/2027/', workshops: [['AutoResearch for Information Retrieval and Recommender Systems Workshop', 'https://www.wsdm-conference.org/2027/accepted-workshops.html']] },
+    { venue: 'ACM International Conference on Web Search and Data Mining (WSDM 2027)', href: 'https://www.wsdm-conference.org/2027/', workshops: [['AutoResearch for Information Retrieval and Recommender Systems Workshop', 'https://www.wsdm-conference.org/2027/accepted-workshops.html', 'AutoResearch']] },
   ],
   // sponsors: the two biggest (SVIC: its Leadership Council tier; Cal Hacks: first two "presented by";
   // LA AI: largest sponsor prize pools). teams: how many teams she judged (fill in when known).
