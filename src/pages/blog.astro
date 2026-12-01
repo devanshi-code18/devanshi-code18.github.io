@@ -1,5 +1,7 @@
 ---
 // The blog lives on the home page; this address forwards there.
+import { getWriting } from '../lib/writing.js';
 import Redirect from '../components/Redirect.astro';
+const hasPosts = (await getWriting()).length > 0;
 ---
-<Redirect to="/#blog" title="Blog" />
+<Redirect to={hasPosts ? "/#blog" : "/"} title="Blog" />

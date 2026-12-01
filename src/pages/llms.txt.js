@@ -21,7 +21,7 @@ export async function GET() {
     `- [Reviewing](${new URL('/#reviewing', SITE.url).href})`,
     `- [Open source](${new URL('/#open-source', SITE.url).href})`,
     `- [Hackathons](${new URL('/#hackathons', SITE.url).href})`,
-    `- [Blog](${new URL('/#blog', SITE.url).href})`,
+    ...(posts.length ? [`- [Blog](${new URL('/#blog', SITE.url).href})`] : []),
     ...SITE.links.filter((l) => l.label !== 'Google Scholar').map((l) => `- [${l.label}](${l.href})`),
     '',
   ];

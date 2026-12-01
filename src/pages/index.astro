@@ -6,6 +6,9 @@ import OpenSource from '../components/sections/OpenSource.astro';
 import Hackathons from '../components/sections/Hackathons.astro';
 import Writing from '../components/sections/Writing.astro';
 import { SITE } from '../site.js';
+import { getWriting } from '../lib/writing.js';
+// the Blog section (and its nav item) appears once there is a first post
+const hasPosts = (await getWriting()).length > 0;
 ---
 <Base home>
   <section class="hero" id="top">
@@ -17,5 +20,5 @@ import { SITE } from '../site.js';
   <OpenSource />
   <Reviewing />
   <Hackathons />
-  <Writing />
+  {hasPosts && <Writing />}
 </Base>

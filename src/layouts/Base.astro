@@ -3,6 +3,7 @@ import '../styles/global.css';
 import { SITE } from '../site.js';
 import TabIcon from '../components/TabIcon.astro';
 import { getAllPRs } from '../lib/oss.js';
+import { getWriting } from '../lib/writing.js';
 
 const { title, description = SITE.description, type = 'website', published, home = false, noindex = false } = Astro.props;
 const fullTitle = title ? `${title} · ${SITE.name}` : SITE.name;
@@ -11,13 +12,14 @@ const ogImage = new URL('/og-grid.png', SITE.url).href;
 const path = Astro.url.pathname;
 // One page, top to bottom: every nav item jumps to its section (from a post too).
 const onHome = path === '/';
+const hasPosts = (await getWriting()).length > 0;
 const nav = [
   { href: '/', sec: 'top', label: 'Home', icon: 'home', current: onHome },
   { href: '/#open-source', sec: 'open-source', label: 'Open source', icon: 'open-source' },
   { href: '/#reviewing', sec: 'reviewing', label: 'Reviewing', icon: 'reviewing' },
   { href: '/#hackathons', sec: 'hackathons', label: 'Hackathons', icon: 'hackathons' },
   { href: '/#blog', sec: 'blog', label: 'Blog', icon: 'writing', current: path.startsWith('/posts/') },
-];
+].filter((n) => n.sec !== 'blog' || hasPosts);
 // The laptop sidebar lists the sections; under Open source, each repository with how many pull requests it has.
 const side = nav.slice(1);
 // same groups and order as the Open source tabs (src/oss-list.js)
