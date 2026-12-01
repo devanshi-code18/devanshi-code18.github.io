@@ -4,7 +4,7 @@
 // descriptions. Merged items are listed first. A pull request not listed here still shows,
 // by its title, at the end of its tab.
 const V = 'vllm-project/vllm', FA = 'Dao-AILab/flash-attention', VFA = 'vllm-project/flash-attention';
-const HUM = 'vllm-project/humming', AO = 'pytorch/ao', PE = 'vllm-project/perf-eval';
+const HUM = 'vllm-project/humming', AO = 'pytorch/ao', PE = 'vllm-project/perf-eval', FI = 'flashinfer-ai/flashinfer';
 
 export const OSS_REPOS = [
   {
@@ -35,6 +35,12 @@ export const OSS_REPOS = [
       { title: '1.12–3.68× faster windowed decode kernels', prs: [[VFA, 226]], text: 'in vLLM’s FlashAttention 2 on A100, by packing GQA heads.' },
       { title: '1.27× faster FlashAttention 3 windowed decode', prs: [[VFA, 229]], text: 'on H100 at head dim 64 (median of 492 kernel shapes).' },
       { title: '1.06–1.26× faster Qwen3-8B decode', prs: [[VFA, 225]], text: 'at batch 28–36, by splitting when the last wave is mostly empty.' },
+    ],
+  },
+  {
+    repo: FI, about: 'Kernel library for LLM serving.',
+    items: [
+      { title: 'No NaN output from batch-invariant sliding-window attention', prs: [[FI, 10228]], text: ': a NaN in a cache page before the window no longer leaks in (non-finite outputs 113 → 0 of 134 KV lengths in prefill, 114 → 0 in decode).' },
     ],
   },
   {

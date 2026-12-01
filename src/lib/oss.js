@@ -2,10 +2,11 @@
 // (the deploy workflow also rebuilds every night, so new merges show up by themselves).
 import { SITE } from '../site.js';
 
-const NAMES = { 'vllm-project/vllm': 'vLLM', 'pytorch/ao': 'torchao', 'vllm-project/humming': 'Humming', 'vllm-project/flash-attention': 'FlashAttention (vLLM)', 'Dao-AILab/flash-attention': 'FlashAttention', 'vllm-project/perf-eval': 'perf-eval (vLLM)' };
+const NAMES = { 'vllm-project/vllm': 'vLLM', 'pytorch/ao': 'torchao', 'vllm-project/humming': 'Humming', 'vllm-project/flash-attention': 'FlashAttention (vLLM)', 'Dao-AILab/flash-attention': 'FlashAttention', 'flashinfer-ai/flashinfer': 'FlashInfer', 'vllm-project/perf-eval': 'perf-eval (vLLM)' };
 
 // Used if GitHub can't be reached during the build.
 const FALLBACK = [
+  ['flashinfer-ai/flashinfer', 10228, 'Zero pre-window value rows in sliding-window attention', '2026-12-01'],
   ['Dao-AILab/flash-attention', 3241, 'Plan decode split counts for the sliding window, not the KV capacity', '2026-11-29'],
   ['vllm-project/vllm', 66683, 'Keep the prompt prefix cacheable in agent workloads', '2026-11-25'],
   ['vllm-project/vllm', 66720, 'Don’t report sibling cache hits in n>1 prefill stats', '2026-11-24'],
@@ -34,7 +35,7 @@ export function cleanTitle(t) {
 export const repoName = (repo) => NAMES[repo] || repo.split('/')[1];
 
 // Hand-drawn logo marks in public/images/logos, by display name.
-const LOGOS = { vLLM: '/images/logos/vllm.png', torchao: '/images/logos/pytorch.png', Humming: '/images/logos/humming.png', FlashAttention: '/images/logos/flashattention.svg', 'FlashAttention (vLLM)': '/images/logos/flashattention.svg', 'perf-eval (vLLM)': '/images/logos/vllm.png' };
+const LOGOS = { vLLM: '/images/logos/vllm.png', torchao: '/images/logos/pytorch.png', Humming: '/images/logos/humming.png', FlashAttention: '/images/logos/flashattention.svg', FlashInfer: '/images/logos/flashinfer.svg', 'FlashAttention (vLLM)': '/images/logos/flashattention.svg', 'perf-eval (vLLM)': '/images/logos/vllm.png' };
 export const repoLogo = (name) => LOGOS[name] || null;
 // Full names shown next to the logos.
 const FULL = { vLLM: 'vLLM', torchao: 'PyTorch (torchao)', Humming: 'Humming' };

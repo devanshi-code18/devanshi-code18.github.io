@@ -18,7 +18,7 @@ export const SITE = {
   x: '@_devanshijain',
   github: 'devanshi-code18',
   // Merged and open pull requests in these GitHub orgs are listed on the open-source page (fetched at build time).
-  ossOrgs: ['vllm-project', 'pytorch', 'Dao-AILab'],
+  ossOrgs: ['vllm-project', 'pytorch', 'Dao-AILab', 'flashinfer-ai'],
   // Set to your Substack address (e.g. 'https://devanshi.substack.com') to list its posts under Writing too.
   substack: '',
 

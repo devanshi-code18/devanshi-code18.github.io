@@ -8,7 +8,7 @@ import { OSS_REPOS } from '../../oss-list.js';
 const prs = await getAllPRs();
 const merged = new Set(prs.filter((p) => p.isMerged).map((p) => `${p.repo}#${p.number}`));
 const listed = new Set(OSS_REPOS.flatMap((b) => b.items.flatMap((it) => it.prs.map(([r, n]) => `${r}#${n}`))));
-const KEY = { 'vllm-project/vllm': 'vllm', 'Dao-AILab/flash-attention': 'flashattention', 'vllm-project/humming': 'humming', 'pytorch/ao': 'pytorch' };
+const KEY = { 'vllm-project/vllm': 'vllm', 'Dao-AILab/flash-attention': 'flashattention', 'flashinfer-ai/flashinfer': 'flashinfer', 'vllm-project/humming': 'humming', 'pytorch/ao': 'pytorch' };
 const TAB = { 'pytorch/ao': 'PyTorch' };
 const blocks = OSS_REPOS.map((b) => {
   const repos = [b.repo, ...(b.also || [])];
