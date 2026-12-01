@@ -22,6 +22,14 @@ const stations = all.map(({ c, row }, i) => {
   const u = 0.35 * (c.start - tMin) / (tMax - tMin) + 0.65 * ((i + 0.5) / all.length) * 0.94;
   return { u: +u.toFixed(4), q: +q.toFixed(3), size, row };
 });
+// Reviewing: link only the acronym (the part in parentheses), or `part` when a name has none.
+const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const acro = (text, href, part) => {
+  const p = part || (text.match(/\(([^()]+)\)/) || [])[1];
+  const k = p ? text.indexOf(p) : -1;
+  if (!href || k < 0) return esc(text);
+  return `${esc(text.slice(0, k))}<a href="${href}">${esc(p)}</a>${esc(text.slice(k + p.length))}`;
+};
 ---
 <Base title="Work" description={`${SITE.name}: GPU inference savings for video ranking at Meta, Muse Spark post-training data, internships at Amazon and Meta, and peer review.`}>
   <article class="page">
@@ -47,7 +55,7 @@ const stations = all.map(({ c, row }, i) => {
       <div class="reviewing">
         <Figure name="review-pen" label="A stack of research papers; a pen marks up the top one." />
         <ul class="service">
-          {SITE.reviewer.map((r) => <li>{r.href ? <a href={r.href}>{r.venue}</a> : <strong>{r.venue}</strong>}{r.what && <span>{r.what}</span>}{r.workshops && r.workshops.map(([name, href]) => <span class="sub"><a href={href}>{name}</a></span>)}</li>)}
+          {SITE.reviewer.map((r) => <li><span class="venue" set:html={acro(r.venue, r.href, r.link)} />{r.what && <span>{r.what}</span>}{r.workshops && r.workshops.map(([name, href, part]) => <span class="sub" set:html={acro(name, href, part)} />)}</li>)}
         </ul>
       </div>
     </section>
