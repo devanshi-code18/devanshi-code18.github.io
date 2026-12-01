@@ -576,9 +576,9 @@ body:has(.hero) .site-footer { margin-top: 5rem; }
 .hero .one-liner { max-width: 51rem; }
 
 /* Open source: section heading with its "all" link; one tab per repository */
-.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin: 0 0 1.75rem; }
+.sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin: 0 0 1.75rem; }
 .sec-head .page-title { margin: 0; }
-.sec-more { flex: none; font-size: .9rem; color: var(--muted); }
+.sec-more { flex: none; font-size: .9rem; color: var(--muted); margin-bottom: .75rem; }
 .oss-tabs { display: flex; gap: .25rem 1.75rem; overflow-x: auto; scrollbar-width: none; margin: 0 0 1.4rem; padding: 0 0 .1rem; border-bottom: 1px solid var(--line); }
 .oss-tabs::-webkit-scrollbar { display: none; }
 .oss-tabs [role="tab"] { position: relative; display: inline-flex; align-items: center; gap: .45rem; padding: .55rem 0 .75rem; color: var(--muted); text-decoration: none; white-space: nowrap; font-size: 1.02rem; transition: color .15s; }
@@ -590,7 +590,7 @@ body:has(.hero) .site-footer { margin-top: 5rem; }
 .oss-tabs [aria-selected="true"]::after { content: ""; position: absolute; left: -.1rem; right: -.1rem; bottom: -.2rem; height: 6px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 6' preserveAspectRatio='none'%3E%3Cpath d='M1.2 3.4Q15 1.6 30 3.1T58.8 2.6' fill='none' stroke='%23111' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / 100% 100%; }
 .oss-tabs [role="tab"]:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; border-radius: 2px; }
 .repo-about { margin: 0 0 .9rem; font-size: .92rem; color: var(--muted); }
-.repo-about a { color: var(--muted); }
+.repo-about a { color: var(--muted); white-space: nowrap; }
 /* with scripts: only the open tab shows; the box eases to its height, panels cross-fade */
 .oss-panels.tabbed { display: grid; overflow: hidden; }
 .oss-panels.tabbed > .oss-repo { grid-area: 1 / 1; align-self: start; padding: 0; border-top: 0; opacity: 0; visibility: hidden; }
@@ -652,9 +652,12 @@ mark.hl { color: var(--text); background: url("data:image/svg+xml,%3Csvg xmlns='
 .rows .line { margin-top: .25rem; font-size: .95rem; color: var(--text); }
 @media (max-width: 52rem) {
   .fig-list { grid-template-columns: minmax(0, 1fr); }
-  .fig-list > .fig, .fig-list > .figr { position: static; max-width: 9.5rem; margin: 0 0 1.25rem; }
+  .fig-list > .fig, .fig-list > .figr { position: relative; top: auto; max-width: 9.5rem; margin: 0 0 1.25rem; }
 }
 
 .fig-list-next { margin-top: 2.75rem; }
 .fig-list > .figr { position: sticky; top: 2.5rem; max-width: 11rem; margin: .25rem 0 0; }
-@media (max-width: 52rem) { .fig-list > .figr { position: static; max-width: 9.5rem; margin: 0 0 1.25rem; } }
+@media (max-width: 52rem) { .fig-list > .figr { position: relative; top: auto; max-width: 9.5rem; margin: 0 0 1.25rem; } }
+
+/* phones: the repository tabs scroll sideways; fade the right edge so that's visible */
+@media (max-width: 40rem) { .oss-tabs { -webkit-mask-image: linear-gradient(to right, #000 82%, transparent); mask-image: linear-gradient(to right, #000 82%, transparent); } }
