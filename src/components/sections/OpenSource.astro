@@ -1,0 +1,45 @@
+---
+import { getAllPRs, repoName, repoLogo, projectName, allMergedUrl } from '../../lib/oss.js';
+import { OSS_REPOS } from '../../oss-list.js';
+
+// One block per repository: its header, then each contribution as its own numbered item.
+const prs = await getAllPRs();
+const merged = new Set(prs.filter((p) => p.isMerged).map((p) => `${p.repo}#${p.number}`));
+const slug = (r) => r.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const listed = new Set(OSS_REPOS.flatMap((b) => b.items.flatMap((it) => it.prs.map(([r, n]) => `${r}#${n}`))));
+const blocks = OSS_REPOS.map((b) => {
+  const repos = [b.repo, ...(b.also || [])];
+  // a pull request not described in src/oss-list.js yet still shows, by its title
+  const extra = prs.filter((p) => repos.includes(p.repo) && !listed.has(`${p.repo}#${p.number}`))
+    .map((p) => ({ title: p.title, text: '', prs: [[p.repo, p.number]] }));
+  const isMerged = (it) => it.prs.some(([r, n]) => merged.has(`${r}#${n}`));
+  const items = [...b.items, ...extra].map((it, k) => ({ ...it, k, m: isMerged(it) }))
+    .sort((a, c) => (c.m - a.m) || (a.k - c.k));
+  return { ...b, items };
+});
+const nb = (t) => t.replace(/(\d) (ms|s|µs)\b/g, '$1\u00a0$2');
+const label = (r, n, home) => (r === home ? `#${n}` : `${repoName(r) === 'FlashAttention (vLLM)' ? 'vLLM fork' : repoName(r)} #${n}`);
+---
+<section class="sec" id="open-source">
+  <h2 class="page-title">Open source</h2>
+  {blocks.map((b) => (
+    <div class="oss-repo" id={`oss-${slug(b.repo)}`}>
+      <div class="oss-body">
+        <h3 class="repo-head">
+          {repoLogo(repoName(b.repo)) && <img class="logo logo-lg" src={repoLogo(repoName(b.repo))} alt="" width="112" height="112" />}
+          <a href={`https://github.com/${b.repo}`}>{projectName(repoName(b.repo))}</a>
+          <span class="about">{b.about}</span>
+        </h3>
+        <ol class="contribs">
+          {b.items.map((it, i) => (
+            <li>
+              <span class="k">{String(i + 1).padStart(2, '0')}</span>
+              <p><strong>{it.title}</strong>{it.text && <>{' '}{nb(it.text)}</>} <span class="refs">{it.prs.map(([r, n], x) => <>{x > 0 && ', '}<a href={`https://github.com/${r}/pull/${n}`}>{label(r, n, b.repo)}</a></>)}</span></p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  ))}
+  <p class="more"><a href={allMergedUrl()}>All pull requests on GitHub →</a></p>
+</section>

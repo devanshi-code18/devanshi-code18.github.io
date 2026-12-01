@@ -1,0 +1,24 @@
+---
+import { SITE } from '../../site.js';
+import Figure from '../Figure.astro';
+import InkFig from '../InkFig.astro';
+
+const groups = [
+  { title: 'Wins', fig: 'wins', alt: 'An ink blob drops onto a podium.', items: SITE.wins.map((w) => ({ name: w.name, href: w.href, what: w.what, summary: w.summary })) },
+  { title: 'Judging', fig: 'judge', ink: true, muted: true, alt: 'A laptop demo and a score sheet being ticked.', items: SITE.judge.map((r) => ({ name: r.venue, href: r.href, what: r.what, summary: [r.teams && `Judged ${r.teams} teams`, r.sponsors && `Sponsored by ${r.sponsors.join(' and ')}`].filter(Boolean).join(' · ') })) },
+];
+---
+<section class="sec" id="hackathons">
+    <h2 class="page-title">Hackathons</h2>
+    <div class="two-col">
+      {groups.map((g) => (
+        <section class="service-col">
+          <h3 class="label">{g.title}</h3>
+          {g.ink ? <InkFig name={g.fig} label={g.alt} /> : <Figure name={g.fig} label={g.alt} />}
+          <ul class="service">
+            {g.items.map((i) => <li>{i.href ? <a href={i.href}>{i.name}</a> : <strong>{i.name}</strong>}<span>{i.what}</span>{i.summary && <span class={g.muted ? 'sum muted' : 'sum'}>{i.summary}</span>}</li>)}
+          </ul>
+        </section>
+      ))}
+    </div>
+  </section>

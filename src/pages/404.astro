@@ -7,7 +7,7 @@ const posts = (await getPosts()).slice(0, 3);
 <Base title="Not found" noindex>
   <article class="page">
     <h1 class="page-title">Not found</h1>
-    <div class="prose"><p>There’s nothing at this address. Try the <a href="/">home page</a>, <a href="/work/">Work</a> or <a href="/open-source/">Open source</a>.</p></div>
+    <div class="prose"><p>There’s nothing at this address. Try the <a href="/">home page</a>, <a href="/#open-source">Open source</a> or the <a href="/#blog">blog</a>.</p></div>
     <Figure name="lost" class="lost-art" label="A grid of weights with one square missing; the missing square drifts nearby." />
     {posts.length > 0 && (
       <section class="group">
