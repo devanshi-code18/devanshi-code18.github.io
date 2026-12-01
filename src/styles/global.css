@@ -530,7 +530,7 @@ body:has(.hero) .site-footer { margin-top: 5rem; }
   .side-repos a { padding-left: 1.9rem; font-size: .88rem; padding-top: .2rem; padding-bottom: .2rem; }
   .side-nav a, .side-repos a, .side-links a { position: relative; padding: .28rem 0 .28rem 1rem; }
   /* the current section gets a short hand-inked stroke beside it */
-  .side-nav a[aria-current]::before { content: ""; position: absolute; left: 0; top: .3rem; bottom: .3rem; width: 6px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 24' preserveAspectRatio='none'%3E%3Cpath d='M3.2 1.2Q1.7 7.5 3 12.2T2.7 22.8' fill='none' stroke='%23111' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / 100% 100%; }
+  .side-nav:not(.live) a[aria-current]::before { content: ""; position: absolute; left: 0; top: .3rem; bottom: .3rem; width: 6px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 24' preserveAspectRatio='none'%3E%3Cpath d='M3.2 1.2Q1.7 7.5 3 12.2T2.7 22.8' fill='none' stroke='%23111' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / 100% 100%; }
   .side-label { display: block; padding-left: 1rem; margin-bottom: .2rem; font-size: .75rem; letter-spacing: .05em; text-transform: uppercase; color: var(--faint); }
   .side-repos .n { margin-left: .45rem; font-size: .8rem; color: var(--faint); font-variant-numeric: tabular-nums; }
   .side-links { margin-top: auto; }
@@ -609,3 +609,29 @@ body:has(.hero) .site-footer { margin-top: 5rem; }
   .oss-panels > .oss-repo { scroll-margin-top: 5.5rem; }
   .contribs { padding-left: .7rem; }
 }
+
+/* sidebar: the squiggle slides to the section being read; a tiny one marks the open repository */
+@media (min-width: 64rem) {
+  .side-nav { position: relative; }
+  .side-mark { position: absolute; left: 0; top: 0; width: 6px; height: 1rem; opacity: 0; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 24' preserveAspectRatio='none'%3E%3Cpath d='M3.2 1.2Q1.7 7.5 3 12.2T2.7 22.8' fill='none' stroke='%23111' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / 100% 100%; }
+  .side-mark.sub { left: .95rem; width: 5px; }
+  .side-nav .side-repos a { padding: .2rem 0 .2rem 1.9rem; font-size: .88rem; }
+  .side-nav.glide .side-mark { transition: transform .42s cubic-bezier(.3, .7, .2, 1), height .42s cubic-bezier(.3, .7, .2, 1), opacity .2s; }
+}
+@media (prefers-reduced-motion: reduce) { .side-nav.glide .side-mark { transition: opacity .2s; } }
+
+/* section titles: smaller than the name, sentence case, a small number and a short inked underline */
+main { counter-reset: sec; }
+.sec { counter-increment: sec; }
+.sec .page-title { display: inline-block; position: relative; font-size: 1.85rem; line-height: 1.15; font-weight: 500; letter-spacing: -.015em; text-transform: none; margin: 0 0 2rem; padding-bottom: .55rem; }
+.sec .page-title::before { content: counter(sec, decimal-leading-zero); display: block; font-family: var(--mono); font-size: .74rem; font-weight: 400; letter-spacing: 0; color: var(--faint); margin-bottom: .55rem; }
+.sec .page-title::after { content: ""; position: absolute; left: -.1rem; width: min(100%, 7rem); bottom: 0; height: 6px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 6' preserveAspectRatio='none'%3E%3Cpath d='M1.2 3.6Q14 1.8 29 3.2T58.8 2.4' fill='none' stroke='%23111' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat left center / 100% 100%; }
+.sec-head .page-title { margin: 0; }
+.sec .label { font-size: .95rem; letter-spacing: .08em; color: var(--muted); border-bottom-color: var(--line); padding-bottom: .5rem; margin-bottom: 1.25rem; }
+@media (max-width: 40rem) { .sec .page-title { font-size: 1.55rem; } }
+
+/* a hand-drawn highlighter swipe behind a few key phrases; it draws in once */
+mark.hl { color: var(--text); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M1.2 5.4C18 3.6 41 4.6 63 3.9S93 4.3 99 5.2L98.4 16.2C82 17.4 58 15.9 36 16.8S8 16.4 1.6 15.4Z' fill='%23ffd84a' fill-opacity='.6'/%3E%3C/svg%3E") no-repeat 0 62% / 0% 82%; padding: 0 .14em; margin: 0 -.07em; -webkit-box-decoration-break: clone; box-decoration-break: clone; animation: hl-in .85s cubic-bezier(.45, 0, .2, 1) forwards; animation-delay: var(--d, .55s); }
+@keyframes hl-in { to { background-size: 100% 82%; } }
+@media (prefers-reduced-motion: reduce) { mark.hl { animation: none; background-size: 100% 82%; } }
+@media print { mark.hl { animation: none; background-size: 100% 82%; } }

@@ -85,12 +85,13 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
       <aside class="side" aria-label="Sections">
         <a class="brand" href="/" data-sec="top"><svg class="brand-mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M10.4 2.6C14.6 2.4 17.6 5.3 17.4 9.6 17.2 14 14.2 17.5 9.8 17.4 5.6 17.3 2.5 14.4 2.7 10 2.9 5.8 6.1 2.8 10.4 2.6Z" /></svg>Home</a>
         <nav class="side-nav">
+          <span class="side-mark" aria-hidden="true"></span><span class="side-mark sub" aria-hidden="true"></span>
           {side.map((n) => (
             <>
               <a href={n.href} data-sec={n.sec} aria-current={n.current ? 'location' : undefined}>{n.label}</a>
               {n.sec === 'open-source' && repoCounts.length > 0 && (
                 <div class="side-repos">
-                  {repoCounts.map((g) => <a href={`/#oss-${g.id}`}>{g.label}<span class="n">{g.n}</span></a>)}
+                  {repoCounts.map((g) => <a href={`/#oss-${g.id}`} data-repo={g.id}>{g.label}<span class="n">{g.n}</span></a>)}
                 </div>
               )}
             </>
@@ -135,6 +136,23 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
         const els = ids.map((id) => document.getElementById(id)).filter(Boolean);
         const links = [...document.querySelectorAll('[data-sec]')];
         let cur = '';
+        // One ink squiggle slides beside the section being read; a tiny one beside the open repository.
+        const sn = document.querySelector('.side-nav');
+        const big = sn && sn.querySelector('.side-mark:not(.sub)'), small = sn && sn.querySelector('.side-mark.sub');
+        const put = (m, a) => {
+          if (!m) return;
+          if (!a) { m.style.opacity = '0'; return; }
+          m.style.opacity = '1';
+          m.style.transform = `translateY(${a.offsetTop + a.offsetHeight * 0.2}px)`;
+          m.style.height = `${a.offsetHeight * 0.6}px`;
+        };
+        const mark = () => {
+          if (!sn) return;
+          put(big, sn.querySelector(':scope > a[aria-current]'));
+          const on = document.querySelector('.oss-repo.on');
+          put(small, cur === 'open-source' && on ? sn.querySelector(`a[data-repo="${on.id.slice(4)}"]`) : null);
+        };
+        document.addEventListener('oss-tab', mark);
         const spy = () => {
           const line = innerHeight * 0.35;
           let id = 'top';
@@ -147,11 +165,13 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
             const on = s === id;
             if (on) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
           }
+          mark();
         };
         let q = 0;
         addEventListener('scroll', () => { if (!q) q = requestAnimationFrame(() => { q = 0; spy(); }); }, { passive: true });
-        addEventListener('resize', spy);
+        addEventListener('resize', () => { spy(); mark(); });
         spy();
+        if (sn) { sn.classList.add('live'); requestAnimationFrame(() => requestAnimationFrame(() => sn.classList.add('glide'))); }
       })();
     </script>
   </body>

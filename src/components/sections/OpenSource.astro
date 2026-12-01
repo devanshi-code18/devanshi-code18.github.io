@@ -46,7 +46,7 @@ const label = (r, n, home) => (r === home ? `#${n}` : `${repoName(r) === 'FlashA
           {b.items.map((it, n) => (
             <li>
               <span class="k">{String(n + 1).padStart(2, '0')}</span>
-              <p><strong>{it.title}</strong>{it.text && <>{' '}{nb(it.text)}</>} <span class="refs">{it.prs.map(([r, x], j) => <>{j > 0 && ', '}<a href={`https://github.com/${r}/pull/${x}`}>{label(r, x, b.repo)}</a></>)}</span></p>
+              <p><strong>{it.title}</strong>{it.text && <>{/^[:;,.]/.test(it.text) ? '' : ' '}{nb(it.text)}</>} <span class="refs">{it.prs.map(([r, x], j) => <>{j > 0 && ', '}<a href={`https://github.com/${r}/pull/${x}`}>{label(r, x, b.repo)}</a></>)}</span></p>
             </li>
           ))}
         </ol>
@@ -75,6 +75,7 @@ const label = (r, n, home) => (r === home ? `#${n}` : `${repoName(r) === 'FlashA
       const t = tabs[k], l = t.offsetLeft - list.offsetLeft;
       if (l < list.scrollLeft || l + t.offsetWidth > list.scrollLeft + list.clientWidth) list.scrollLeft = l - 16;
       if (focus) t.focus();
+      document.dispatchEvent(new CustomEvent('oss-tab'));
       return true;
     };
     const fromHash = () => { const h = decodeURIComponent(location.hash.slice(1)); return show(OLD[h] || h); };
