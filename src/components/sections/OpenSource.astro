@@ -1,0 +1,44 @@
+---
+import OssCard from '../OssCard.astro';
+import { SITE } from '../../site.js';
+import { getAllPRs, repoName, repoLogo, projectName, allMergedUrl } from '../../lib/oss.js';
+import { fmtDate } from '../../lib/posts.js';
+
+const merged = await getAllPRs();
+// vLLM first, FlashAttention (and vLLM's fork of it) right below, then the rest. Inside each repo, merged first.
+const FIRST = ['vllm-project/vllm', 'Dao-AILab/flash-attention', 'vllm-project/flash-attention'];
+const rank = (r) => (FIRST.includes(r) ? FIRST.indexOf(r) : FIRST.length);
+const slug = (r) => r.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const repos = [...new Set(merged.map((p) => p.repo))].sort((a, b) => rank(a) - rank(b));
+---
+<section class="sec" id="open-source">
+    <h2 class="page-title">Open source</h2>
+    <p class="one-liner">Fixes and speedups in vLLM, PyTorch and FlashAttention.</p>
+
+    <section class="block">
+      <h3 class="label">Highlights</h3>
+      {SITE.oss.filter((item) => item.lead).map((item) => <OssCard item={item} lead />)}
+      <div class="oss-grid">
+        {SITE.oss.filter((item) => !item.lead).map((item) => <OssCard item={item} />)}
+      </div>
+    </section>
+
+    <section class="block">
+      <h3 class="label">Full list</h3>
+      {repos.map((r) => (
+        <div class="repo-group" id={`oss-${slug(r)}`}>
+          <h4 class="repo-head">
+            {repoLogo(repoName(r)) && <img class="logo logo-lg" src={repoLogo(repoName(r))} alt="" width="112" height="112" />}
+            <span>{projectName(repoName(r))}</span>
+          </h4>
+          <ul class="pr-list">
+            {merged.filter((p) => p.repo === r).map((p) => (
+              <li><a href={p.url}><span class="t">{p.title}</span><span class="n">#{p.number}</span><time datetime={p.date.toISOString()}>{fmtDate(p.date, { month: 'short', year: 'numeric' })}</time></a></li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      <p class="more"><a href={allMergedUrl()}>All pull requests on GitHub →</a></p>
+    </section>
+
+  </section>

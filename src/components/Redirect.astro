@@ -1,0 +1,17 @@
+---
+// A page that moved into a section of the home page: forwards there at once.
+import { SITE } from '../site.js';
+const { to, title } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>{title} · {SITE.name}</title>
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={new URL('/', SITE.url).href} />
+    <meta http-equiv="refresh" content={`0; url=${to}`} />
+    <script is:inline define:vars={{ to }}>location.replace(to);</script>
+  </head>
+  <body><a href={to}>{title}</a></body>
+</html>

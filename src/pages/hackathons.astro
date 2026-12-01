@@ -1,27 +1,5 @@
 ---
-import Base from '../layouts/Base.astro';
-import { SITE } from '../site.js';
-import Figure from '../components/Figure.astro';
-import InkFig from '../components/InkFig.astro';
-
-const groups = [
-  { title: 'Wins', fig: 'wins', alt: 'An ink blob drops onto a podium.', items: SITE.wins.map((w) => ({ name: w.name, href: w.href, what: w.what, summary: w.summary })) },
-  { title: 'Judging', fig: 'judge', ink: true, muted: true, alt: 'A laptop demo and a score sheet being ticked.', items: SITE.judge.map((r) => ({ name: r.venue, href: r.href, what: r.what, summary: [r.teams && `Judged ${r.teams} teams`, r.sponsors && `Sponsored by ${r.sponsors.join(' and ')}`].filter(Boolean).join(' · ') })) },
-];
+// Hackathons now lives on the home page; this address forwards there.
+import Redirect from '../components/Redirect.astro';
 ---
-<Base title="Hackathons" description={`${SITE.name}: hackathon wins (Meta Global Hackathon, TreeHacks, Base × Ohara) and judging (Cal Hacks, LA AI Hackathon, SVIC).`}>
-  <article class="page">
-    <h1 class="page-title">Hackathons</h1>
-    <div class="two-col">
-      {groups.map((g) => (
-        <section class="service-col">
-          <h2 class="label">{g.title}</h2>
-          {g.ink ? <InkFig name={g.fig} label={g.alt} /> : <Figure name={g.fig} label={g.alt} />}
-          <ul class="service">
-            {g.items.map((i) => <li>{i.href ? <a href={i.href}>{i.name}</a> : <strong>{i.name}</strong>}<span>{i.what}</span>{i.summary && <span class={g.muted ? 'sum muted' : 'sum'}>{i.summary}</span>}</li>)}
-          </ul>
-        </section>
-      ))}
-    </div>
-  </article>
-</Base>
+<Redirect to="/#hackathons" title="Hackathons" />

@@ -1,0 +1,22 @@
+---
+import WritingList from '../WritingList.astro';
+import { getWriting } from '../../lib/writing.js';
+
+const writing = await getWriting();
+const years = [...new Set(writing.map((p) => p.date.getUTCFullYear()))];
+---
+<section class="sec" id="writing">
+    <h2 class="page-title">Writing</h2>
+    {writing.length === 0 && (
+      <>
+        <img class="empty-art" src="/images/ink/writing.png" alt="An open notebook with a fountain pen that has just drawn one wavy line." width="720" height="480" />
+        <p class="empty">First blog coming soon.</p>
+      </>
+    )}
+    {years.map((y) => (
+      <section class="group">
+        <h3 class="section-label">{y}</h3>
+        <WritingList items={writing.filter((p) => p.date.getUTCFullYear() === y)} />
+      </section>
+    ))}
+  </section>

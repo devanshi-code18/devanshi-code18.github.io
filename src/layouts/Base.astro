@@ -2,19 +2,33 @@
 import '../styles/global.css';
 import { SITE } from '../site.js';
 import TabIcon from '../components/TabIcon.astro';
+import { getAllPRs } from '../lib/oss.js';
 
 const { title, description = SITE.description, type = 'website', published, home = false, noindex = false } = Astro.props;
 const fullTitle = title ? `${title} · ${SITE.name}` : SITE.name;
 const canonical = new URL(Astro.url.pathname, SITE.url).href;
 const ogImage = new URL('/og-grid.png', SITE.url).href;
 const path = Astro.url.pathname;
+// One page, top to bottom: every nav item jumps to its section (from a post too).
+const onHome = path === '/';
 const nav = [
-  { href: '/', label: 'Home', icon: 'home', current: path === '/' },
-  { href: '/work/', label: 'Work', icon: 'work', current: path.startsWith('/work') },
-  { href: '/open-source/', label: 'Open source', icon: 'open-source', current: path.startsWith('/open-source') },
-  { href: '/hackathons/', label: 'Hackathons', icon: 'hackathons', current: path.startsWith('/hackathons') },
-  { href: '/writing/', label: 'Writing', icon: 'writing', current: path.startsWith('/writing') || path.startsWith('/posts/') },
+  { href: '/', sec: 'top', label: 'Home', icon: 'home', current: onHome },
+  { href: '/#work', sec: 'work', label: 'Work', icon: 'work' },
+  { href: '/#open-source', sec: 'open-source', label: 'Open source', icon: 'open-source' },
+  { href: '/#hackathons', sec: 'hackathons', label: 'Hackathons', icon: 'hackathons' },
+  { href: '/#writing', sec: 'writing', label: 'Writing', icon: 'writing', current: path.startsWith('/posts/') },
 ];
+// The laptop sidebar also lists Reviewing, and the repositories with how many pull requests each has.
+const side = [nav[1], { href: '/#reviewing', sec: 'reviewing', label: 'Reviewing' }, nav[2], nav[3], nav[4]];
+const GROUPS = [
+  ['vLLM', ['vllm-project/vllm'], 'vllm-project-vllm'],
+  ['FlashAttention', ['Dao-AILab/flash-attention', 'vllm-project/flash-attention'], 'dao-ailab-flash-attention'],
+  ['PyTorch', ['pytorch/ao'], 'pytorch-ao'],
+  ['Humming', ['vllm-project/humming'], 'vllm-project-humming'],
+];
+const prs = await getAllPRs();
+const repoCounts = GROUPS.map(([label, repos, id]) => ({ label, id, n: prs.filter((p) => repos.includes(p.repo)).length })).filter((g) => g.n > 0);
+const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
 ---
 <!doctype html>
 <html lang="en">
@@ -50,66 +64,90 @@ const nav = [
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:creator" content={SITE.x} />
     <meta name="author" content={SITE.name} />
-    {nav.filter((n) => !n.current).map((n) => <link rel="prefetch" href={n.href} />)}
     <script is:inline>
-      // Which way the next page slides in (set by a tap on a tab or a swipe).
       try { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('figs-js'); } catch (e) {}
-      try { const d = sessionStorage.getItem('vt-dir'); if (d) { document.documentElement.dataset.dir = d; sessionStorage.removeItem('vt-dir'); } } catch (e) {}
     </script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <div class="top-links wrap">
-      {SITE.links.filter((l) => l.label !== 'Google Scholar').map((l) => <a href={l.href}>{l.label}</a>)}
+      {socials.map((l) => <a href={l.href}>{l.label}</a>)}
     </div>
     <header class="site-header">
       <div class="wrap">
         <nav class="site-nav" aria-label="Site">
-          {nav.map((n) => <a href={n.href} aria-current={n.current ? 'page' : undefined}><TabIcon name={n.icon} /><span>{n.label}</span></a>)}
+          {nav.map((n) => <a href={n.href} data-sec={n.sec} aria-current={n.current ? 'location' : undefined}><TabIcon name={n.icon} /><span>{n.label}</span></a>)}
         </nav>
       </div>
     </header>
-    <main class="wrap" id="main">
-      <slot />
-    </main>
-    <footer class="site-footer">
-      <div class="wrap">
-        <span>© {new Date().getFullYear()} {SITE.name}</span>
-        <span class="footer-links">
-          {SITE.links.filter((l) => l.label !== 'Google Scholar').map((l) => <a href={l.href}>{l.label}</a>)}
-        </span>
+    <div class="app">
+      <aside class="side" aria-label="Sections">
+        <a class="brand" href="/" data-sec="top"><svg class="brand-mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M10.4 2.6C14.6 2.4 17.6 5.3 17.4 9.6 17.2 14 14.2 17.5 9.8 17.4 5.6 17.3 2.5 14.4 2.7 10 2.9 5.8 6.1 2.8 10.4 2.6Z" /></svg>{SITE.name}</a>
+        <nav class="side-nav">
+          {side.map((n) => <a href={n.href} data-sec={n.sec} aria-current={n.current ? 'location' : undefined}>{n.label}</a>)}
+        </nav>
+        {repoCounts.length > 0 && (
+          <div class="side-repos">
+            <span class="side-label">pull requests</span>
+            {repoCounts.map((g) => <a href={`/#oss-${g.id}`}>{g.label}<span class="n">{g.n}</span></a>)}
+          </div>
+        )}
+        <div class="side-links">{socials.map((l) => <a href={l.href}>{l.label}</a>)}</div>
+      </aside>
+      <div class="col">
+        <main class="wrap" id="main">
+          <slot />
+        </main>
+        <footer class="site-footer">
+          <div class="wrap">
+            <span>© {new Date().getFullYear()} {SITE.name}</span>
+            <span class="footer-links">
+              {socials.map((l) => <a href={l.href}>{l.label}</a>)}
+            </span>
+          </div>
+        </footer>
       </div>
-    </footer>
+    </div>
     <script is:inline>
       (() => {
         const h = document.querySelector('.site-header');
         const f = () => h && h.classList.toggle('scrolled', window.scrollY > 4);
         addEventListener('scroll', f, { passive: true });
         f();
-
-        // Tabs in order. Tapping a tab or swiping sideways slides the next page in from that side.
-        const order = ['/', '/work/', '/open-source/', '/hackathons/', '/writing/'];
-        const p = location.pathname;
-        const here = p.startsWith('/posts/') ? 4 : order.indexOf(p.endsWith('/') ? p : p + '/');
-        const mark = (d) => { try { sessionStorage.setItem('vt-dir', d); } catch (e) {} };
-        document.querySelectorAll('.site-nav a').forEach((a, i) => a.addEventListener('click', () => { if (here >= 0 && i !== here) mark(i > here ? 'next' : 'prev'); }));
-        if (here < 0) return;
-        let sx = 0, sy = 0, st = 0, ok = false;
-        addEventListener('touchstart', (e) => {
-          if (e.touches.length !== 1) { ok = false; return; }
-          const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now();
-          // Leave the screen edges to the browser's own back gesture, and let the grid and wide code scroll.
-          ok = sx > 24 && sx < innerWidth - 24 && !e.target.closest('pre, table, .katex-display, .ink-grid, input, textarea');
-        }, { passive: true });
-        addEventListener('touchend', (e) => {
-          if (!ok) return;
-          const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-          if (Date.now() - st > 700 || Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy)) return;
-          const i = dx < 0 ? here + 1 : here - 1;
-          if (i < 0 || i >= order.length) return;
-          mark(dx < 0 ? 'next' : 'prev');
-          location.href = order[i];
-        }, { passive: true });
+        // On the home page, light the nav item of the section being read.
+        if (location.pathname !== '/') return;
+        // Arriving at a section link (/#work, or an old /work/ address): the grid and career line size
+        // themselves after the first paint, so land on the section again once the page has loaded.
+        const land = () => { const t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView({ behavior: 'instant', block: 'start' }); };
+        if (location.hash) {
+          // keep landing while figures above finish sizing (2.5 s), unless the reader scrolls first
+          let stop = false; const quit = () => { stop = true; };
+          ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach((e) => addEventListener(e, quit, { once: true, passive: true }));
+          const ro = window.ResizeObserver && new ResizeObserver(() => { if (!stop) land(); });
+          const start = () => { land(); if (ro) { ro.observe(document.body); setTimeout(() => ro.disconnect(), 2500); } };
+          if (document.readyState === 'complete') start(); else addEventListener('load', start);
+        }
+        const ids = ['top', 'work', 'reviewing', 'open-source', 'hackathons', 'writing'];
+        const els = ids.map((id) => document.getElementById(id)).filter(Boolean);
+        const links = [...document.querySelectorAll('[data-sec]')];
+        let cur = '';
+        const spy = () => {
+          const line = innerHeight * 0.3;
+          let id = 'top';
+          for (const el of els) if (el.getBoundingClientRect().top <= line) id = el.id;
+          if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) id = els[els.length - 1].id;
+          if (id === cur) return;
+          cur = id;
+          for (const a of links) {
+            const s = a.dataset.sec;
+            const on = s === id || (id === 'reviewing' && s === 'work' && !a.closest('.side'));
+            if (on) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+          }
+        };
+        let q = 0;
+        addEventListener('scroll', () => { if (!q) q = requestAnimationFrame(() => { q = 0; spy(); }); }, { passive: true });
+        addEventListener('resize', spy);
+        spy();
       })();
     </script>
   </body>
