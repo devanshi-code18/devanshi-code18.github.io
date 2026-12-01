@@ -153,3 +153,48 @@ logo += `<path d="${line(17, 24, 25, 31, { over: 0.4, bow: 0.3 })}"/><path d="${
 logo += `</g></svg>\n`;
 fs.writeFileSync(path.join(ROOT, 'public/images/logos/flashattention.svg'), logo);
 console.log('flashattention.svg written');
+
+// ---- Open source card: bit-exact on-policy RL ---------------------------------------------
+// A die (the sampler) and a dumbbell (the trainer) on one loop of arrows; between them two
+// log-prob curves, one dashed, slide together until they are one line, then a tick. Loops.
+K = 1700;
+{
+  const T = 6, kt2 = (v) => (v / T).toFixed(4), rep2 = 'repeatCount="indefinite"';
+  const g = [];
+  // die: rounded square + five pips
+  const DX = 128, DY = 236, DS = 108, rr = 16;
+  const die = [];
+  die.push(`<rect x="${DX - DS / 2}" y="${DY - DS / 2}" width="${DS}" height="${DS}" rx="${rr}" fill="#fff"/>`);
+  for (const [a, b] of [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]]) die.push(`<circle cx="${DX + a * 28}" cy="${DY + b * 28}" r="8.5" fill="${INK}" stroke="none"/>`);
+  g.push(`<g><animateTransform attributeName="transform" type="rotate" dur="3s" ${rep2} calcMode="spline" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" keyTimes="0;0.5;1" values="-7 ${DX} ${DY};7 ${DX} ${DY};-7 ${DX} ${DY}"/>${die.join('')}</g>`);
+  // dumbbell: bar + two plates a side, lifts and lowers
+  const BX = 600, BY = 236, bb = [];
+  bb.push(`<rect x="${BX - 62}" y="${BY - 5}" width="124" height="10" rx="4" fill="#fff"/>`);
+  for (const s of [-1, 1]) {
+    bb.push(`<rect x="${BX + s * 40 - 13}" y="${BY - 46}" width="26" height="92" rx="7" fill="#fff"/>`);
+    bb.push(`<rect x="${BX + s * 62 - 9}" y="${BY - 32}" width="18" height="64" rx="5" fill="#fff"/>`);
+  }
+  g.push(`<g><animateTransform attributeName="transform" type="translate" dur="3s" ${rep2} calcMode="spline" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" keyTimes="0;0.5;1" values="0 6;0 -10;0 6"/>${bb.join('')}</g>`);
+  // the loop: sampler -> trainer over the top, trainer -> sampler underneath, a token riding each
+  const top = 'M190 168 Q364 52 538 168', bot = 'M538 312 Q364 428 190 312';
+  const head = (x, y, a) => { const L = 16, w = 0.5; return `M${f(x - L * Math.cos(a - w))} ${f(y - L * Math.sin(a - w))}L${x} ${y}L${f(x - L * Math.cos(a + w))} ${f(y - L * Math.sin(a + w))}`; };
+  g.push(`<path d="${top}"/><path d="${head(538, 168, Math.atan2(168 - 110, 538 - 451))}"/>`);
+  g.push(`<path d="${bot}"/><path d="${head(190, 312, Math.atan2(312 - 370, 190 - 277))}"/>`);
+  for (const [p, d0] of [[top, 0], [bot, -1.5]]) g.push(`<rect x="-7" y="-7" width="14" height="14" rx="2" fill="${INK}" stroke="none"><animateMotion dur="3s" begin="${d0}s" ${rep2} path="${p}"/></rect>`);
+  // two log-prob curves: A solid; B dashed, offset and different, then exactly A
+  const N = 44, x0 = 262, x1 = 466, A = [], B = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, x = x0 + (x1 - x0) * t;
+    const y = 246 - 22 * Math.sin(t * 5.1 + 0.4) * Math.exp(-t * 0.6) - 9 * Math.sin(t * 13.3) - 10 * t;
+    A.push([x, y]); B.push([x, y + 20 + 7 * Math.sin(t * 9.7 + 1.1) + 4 * Math.sin(t * 23)]);
+  }
+  const dA = polyD(A), dB = polyD(B);
+  g.push(`<path d="${dA}"/>`);
+  g.push(`<path d="${dB}" stroke-dasharray="11 8"><animate attributeName="d" dur="${T}s" ${rep2} keyTimes="0;${kt2(1)};${kt2(2.2)};${kt2(5.6)};${kt2(5.601)};1" values="${dB};${dB};${dA};${dA};${dB};${dB}" calcMode="spline" keySplines="0 0 1 1;0.45 0 0.3 1;0 0 1 1;0 0 1 1;0 0 1 1"/><animate attributeName="opacity" dur="${T}s" ${rep2} keyTimes="0;${kt2(5.2)};${kt2(5.6)};${kt2(5.62)};1" values="1;1;0;0;1"/></path>`);
+  // tick once they are one line
+  const tick = polyD(dense([[436, 180], [446, 191], [466, 166]]));
+  g.push(`<path d="${tick}" pathLength="1" stroke-dasharray="1 1.1" stroke-dashoffset="1.02" stroke-width="4"><animate attributeName="stroke-dashoffset" dur="${T}s" ${rep2} keyTimes="0;${kt2(2.4)};${kt2(2.8)};1" values="1.02;1.02;0;0"/><animate attributeName="opacity" dur="${T}s" ${rep2} keyTimes="0;${kt2(5.2)};${kt2(5.6)};1" values="1;1;0;0"/></path>`);
+  const out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" aria-hidden="true" focusable="false" data-smil="1" data-hold="3.5"><g transform="translate(364 240) scale(1.12) translate(-364 -240)" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${g.join('')}</g></svg>\n`;
+  fs.writeFileSync(path.join(ROOT, 'src/figures/rl-match.svg'), out);
+  console.log('rl-match.svg written', out.length, 'bytes');
+}

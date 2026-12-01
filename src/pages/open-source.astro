@@ -18,8 +18,9 @@ const repos = [...new Set(merged.map((p) => p.repo))].sort((a, b) => rank(a) - r
 
     <section class="block">
       <h2 class="label">Highlights</h2>
+      {SITE.oss.filter((item) => item.lead).map((item) => <OssCard item={item} lead />)}
       <div class="oss-grid">
-        {SITE.oss.map((item) => <OssCard item={item} />)}
+        {SITE.oss.filter((item) => !item.lead).map((item) => <OssCard item={item} />)}
       </div>
     </section>
 

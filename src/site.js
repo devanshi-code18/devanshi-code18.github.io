@@ -26,6 +26,13 @@ export const SITE = {
   // with a hand-inked figure that keeps moving (src/components/InkFig.astro).
   oss: [
     {
+      fig: 'rl-match', svg: true, lead: true,
+      alt: 'A die and a dumbbell on one loop; two curves merge into one.',
+      title: 'Trainer and vLLM sampler log-probs match bit for bit in RL: every token of 200 GRPO steps on Qwen3-1.7B, up from 65.6%.',
+      repo: 'vLLM',
+      prs: [['#70920', 'https://github.com/vllm-project/vllm/pull/70920'], ['#70917', 'https://github.com/vllm-project/vllm/issues/70917']],
+    },
+    {
       fig: 'decode-tiles',
       alt: 'A GPU streaming tiles out, with speed lines.',
       title: 'Up to 1.46× faster int4 decode kernels and 8% faster Qwen3-8B decoding on A100.',
