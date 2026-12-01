@@ -211,7 +211,10 @@ a:hover { color: var(--text); text-decoration-color: currentColor; }
 .service a, .service strong { font-weight: 400; display: block; }
 .service span { display: block; font-size: .92rem; color: var(--muted); line-height: 1.45; }
 .service .sub a, .service .venue a { display: inline; color: inherit; }
-.service .venue { display: block; color: var(--text); }
+.service .venue { display: block; color: var(--text); font-size: inherit; line-height: inherit; }
+/* Reviewing: what follows a conference name (track, workshops) sits indented under it */
+.reviewing .service li > span:not(.venue) { padding-left: 1.25rem; }
+.reviewing .service .venue + span { margin-top: .2rem; }
 .service .sub + .sub { margin-top: .15rem; }
 .service .sum { color: var(--text); font-size: .95rem; line-height: 1.5; margin-top: .3rem; text-wrap: pretty; }
 .service .sum.muted { color: var(--muted); font-size: .92rem; margin-top: .1rem; }
