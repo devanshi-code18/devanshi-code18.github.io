@@ -571,4 +571,4 @@ body:has(.hero) .site-footer { margin-top: 5rem; }
 @media (max-width: 40rem) { .contribs li { grid-template-columns: 1.7rem minmax(0, 1fr); } .contribs p { font-size: .95rem; } }
 
 /* the intro runs as wide as the grid above it, so its lines don't break early */
-.hero .one-liner { max-width: 47rem; }
+.hero .one-liner { max-width: 51rem; }
