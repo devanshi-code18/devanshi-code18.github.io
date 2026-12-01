@@ -2,7 +2,7 @@
 // (the deploy workflow also rebuilds every night, so new merges show up by themselves).
 import { SITE } from '../site.js';
 
-const NAMES = { 'vllm-project/vllm': 'vLLM', 'pytorch/ao': 'torchao', 'vllm-project/humming': 'Humming', 'vllm-project/flash-attention': 'FlashAttention (vLLM)', 'Dao-AILab/flash-attention': 'FlashAttention' };
+const NAMES = { 'vllm-project/vllm': 'vLLM', 'pytorch/ao': 'torchao', 'vllm-project/humming': 'Humming', 'vllm-project/flash-attention': 'FlashAttention (vLLM)', 'Dao-AILab/flash-attention': 'FlashAttention', 'vllm-project/perf-eval': 'perf-eval (vLLM)' };
 
 // Used if GitHub can't be reached during the build.
 const FALLBACK = [
@@ -34,7 +34,7 @@ export function cleanTitle(t) {
 export const repoName = (repo) => NAMES[repo] || repo.split('/')[1];
 
 // Hand-drawn logo marks in public/images/logos, by display name.
-const LOGOS = { vLLM: '/images/logos/vllm.png', torchao: '/images/logos/pytorch.png', Humming: '/images/logos/humming.png', FlashAttention: '/images/logos/flashattention.svg', 'FlashAttention (vLLM)': '/images/logos/vllm.png' };
+const LOGOS = { vLLM: '/images/logos/vllm.png', torchao: '/images/logos/pytorch.png', Humming: '/images/logos/humming.png', FlashAttention: '/images/logos/flashattention.svg', 'FlashAttention (vLLM)': '/images/logos/flashattention.svg', 'perf-eval (vLLM)': '/images/logos/vllm.png' };
 export const repoLogo = (name) => LOGOS[name] || null;
 // Full names shown next to the logos.
 const FULL = { vLLM: 'vLLM', torchao: 'PyTorch (torchao)', Humming: 'Humming' };
@@ -66,7 +66,7 @@ export async function getMergedPRs() {
   return cache;
 }
 
-// Open pull requests (in review), newest first. Empty if GitHub can't be reached.
+// Open pull requests, newest first. Empty if GitHub can't be reached.
 let openCache;
 export async function getOpenPRs() {
   if (openCache) return openCache;
@@ -78,7 +78,7 @@ export async function getOpenPRs() {
     const res = await fetch(`https://api.github.com/search/issues?q=${q}&per_page=100&sort=created&order=desc`, { headers, signal: AbortSignal.timeout(15000) });
     if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
     const { items } = await res.json();
-    openCache = items.filter((i) => !i.draft).map((i) => ({ repo: i.repository_url.split('/repos/')[1], number: i.number, title: cleanTitle(i.title), url: i.html_url }));
+    openCache = items.filter((i) => !i.draft).map((i) => ({ repo: i.repository_url.split('/repos/')[1], number: i.number, title: cleanTitle(i.title), created: new Date(i.created_at), url: i.html_url }));
   } catch (err) {
     console.warn(`[oss] no open pull requests listed: ${err.message}`);
     openCache = [];
@@ -86,7 +86,13 @@ export async function getOpenPRs() {
   return openCache;
 }
 
+// Merged and open pull requests together, newest first (merge date, or opening date while open).
+export async function getAllPRs() {
+  const [merged, open] = await Promise.all([getMergedPRs(), getOpenPRs()]);
+  return [...merged.map((p) => ({ ...p, date: p.merged })), ...open.map((p) => ({ ...p, date: p.created }))].sort((a, b) => b.date - a.date);
+}
+
 export const allMergedUrl = () => {
   const orgs = SITE.ossOrgs.map((o) => `org:${o}`).join('+');
-  return `https://github.com/search?q=author%3A${SITE.github}+is%3Apr+is%3Amerged+${orgs.replace(/:/g, '%3A')}&type=pullrequests`;
+  return `https://github.com/search?q=author%3A${SITE.github}+is%3Apr+${orgs.replace(/:/g, '%3A')}&type=pullrequests&s=created&o=desc`;
 };

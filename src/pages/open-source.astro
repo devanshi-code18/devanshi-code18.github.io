@@ -2,12 +2,12 @@
 import Base from '../layouts/Base.astro';
 import OssCard from '../components/OssCard.astro';
 import { SITE } from '../site.js';
-import { getMergedPRs, repoName, repoLogo, projectName, allMergedUrl } from '../lib/oss.js';
+import { getAllPRs, repoName, repoLogo, projectName, allMergedUrl } from '../lib/oss.js';
 import { fmtDate } from '../lib/posts.js';
 
-const merged = await getMergedPRs();
-// vLLM first, FlashAttention right below it, then the rest by latest merge.
-const FIRST = ['vllm-project/vllm', 'Dao-AILab/flash-attention'];
+const merged = await getAllPRs();
+// vLLM first, FlashAttention (and vLLM's fork of it) right below, then the rest by latest date.
+const FIRST = ['vllm-project/vllm', 'Dao-AILab/flash-attention', 'vllm-project/flash-attention'];
 const rank = (r) => (FIRST.includes(r) ? FIRST.indexOf(r) : FIRST.length);
 const repos = [...new Set(merged.map((p) => p.repo))].sort((a, b) => rank(a) - rank(b));
 ---
@@ -34,7 +34,7 @@ const repos = [...new Set(merged.map((p) => p.repo))].sort((a, b) => rank(a) - r
           </h3>
           <ul class="pr-list">
             {merged.filter((p) => p.repo === r).map((p) => (
-              <li><a href={p.url}><span class="t">{p.title}</span><span class="n">#{p.number}</span><time datetime={p.merged.toISOString()}>{fmtDate(p.merged, { month: 'short', year: 'numeric' })}</time></a></li>
+              <li><a href={p.url}><span class="t">{p.title}</span><span class="n">#{p.number}</span><time datetime={p.date.toISOString()}>{fmtDate(p.date, { month: 'short', year: 'numeric' })}</time></a></li>
             ))}
           </ul>
         </div>
