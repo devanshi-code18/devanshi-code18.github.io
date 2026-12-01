@@ -551,7 +551,7 @@ body:has(.hero) .site-footer { margin-top: 5rem; }
 @media (max-width: 40rem) { .repo-head { flex-wrap: wrap; } .repo-head .about { flex-basis: 100%; margin-left: 0; } .themes > li { grid-template-columns: 1.6rem minmax(0, 1fr); } }
 
 /* Open source: one block per repository, its figure beside a numbered list of contributions */
-.oss-repo { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); gap: 0 2.5rem; padding: 2.25rem 0; border-top: 1px solid var(--line); scroll-margin-top: 2.5rem; }
+.oss-repo { padding: 2rem 0; border-top: 1px solid var(--line); scroll-margin-top: 2.5rem; }
 .oss-repo:first-of-type { border-top: 0; padding-top: .25rem; }
 .oss-fig { align-self: start; position: sticky; top: 2rem; }
 .oss-fig .fig, .oss-fig .figr { max-width: 14rem; margin: 0; }
@@ -569,3 +569,6 @@ body:has(.hero) .site-footer { margin-top: 5rem; }
   .oss-fig .fig, .oss-fig .figr { max-width: 13rem; }
 }
 @media (max-width: 40rem) { .contribs li { grid-template-columns: 1.7rem minmax(0, 1fr); } .contribs p { font-size: .95rem; } }
+
+/* the intro runs as wide as the grid above it, so its lines don't break early */
+.hero .one-liner { max-width: 47rem; }

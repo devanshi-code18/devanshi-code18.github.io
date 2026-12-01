@@ -1,10 +1,8 @@
 ---
-import Figure from '../Figure.astro';
-import InkFig from '../InkFig.astro';
 import { getAllPRs, repoName, repoLogo, projectName, allMergedUrl } from '../../lib/oss.js';
 import { OSS_REPOS } from '../../oss-list.js';
 
-// One block per repository: its ink figure, then each contribution as its own numbered item.
+// One block per repository: its header, then each contribution as its own numbered item.
 const prs = await getAllPRs();
 const merged = new Set(prs.filter((p) => p.isMerged).map((p) => `${p.repo}#${p.number}`));
 const slug = (r) => r.toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -26,9 +24,6 @@ const label = (r, n, home) => (r === home ? `#${n}` : `${repoName(r) === 'FlashA
   <h2 class="page-title">Open source</h2>
   {blocks.map((b) => (
     <div class="oss-repo" id={`oss-${slug(b.repo)}`}>
-      <div class="oss-fig">
-        {b.fig.svg ? <Figure name={b.fig.name} label={b.fig.alt} /> : <InkFig name={b.fig.name} label={b.fig.alt} />}
-      </div>
       <div class="oss-body">
         <h3 class="repo-head">
           {repoLogo(repoName(b.repo)) && <img class="logo logo-lg" src={repoLogo(repoName(b.repo))} alt="" width="112" height="112" />}
