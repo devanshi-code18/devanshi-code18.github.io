@@ -18,10 +18,10 @@ export async function GET() {
     '## About',
     '',
     `- [Home](${SITE.url}/)`,
-    `- [Work](${new URL('/#work', SITE.url).href})`,
+    `- [Reviewing](${new URL('/#reviewing', SITE.url).href})`,
     `- [Open source](${new URL('/#open-source', SITE.url).href})`,
     `- [Hackathons](${new URL('/#hackathons', SITE.url).href})`,
-    `- [All writing](${new URL('/#writing', SITE.url).href})`,
+    `- [Blog](${new URL('/#blog', SITE.url).href})`,
     ...SITE.links.filter((l) => l.label !== 'Google Scholar').map((l) => `- [${l.label}](${l.href})`),
     '',
   ];

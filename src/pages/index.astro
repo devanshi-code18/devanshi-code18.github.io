@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import InkGrid from '../components/InkGrid.astro';
-import Work from '../components/sections/Work.astro';
+import Reviewing from '../components/sections/Reviewing.astro';
 import OpenSource from '../components/sections/OpenSource.astro';
 import Hackathons from '../components/sections/Hackathons.astro';
 import Writing from '../components/sections/Writing.astro';
@@ -9,13 +9,14 @@ import { SITE } from '../site.js';
 ---
 <Base home>
   <section class="hero" id="top">
+    <img class="avatar" src={SITE.photo} alt={SITE.name} width="240" height="240" />
     <h1>{SITE.name}</h1>
     <InkGrid />
     <p class="one-liner" set:html={SITE.oneLiner} />
     <p class="one-liner contact">{SITE.contact}</p>
   </section>
-  <Work />
   <OpenSource />
+  <Reviewing />
   <Hackathons />
   <Writing />
 </Base>

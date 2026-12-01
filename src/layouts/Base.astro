@@ -13,13 +13,13 @@ const path = Astro.url.pathname;
 const onHome = path === '/';
 const nav = [
   { href: '/', sec: 'top', label: 'Home', icon: 'home', current: onHome },
-  { href: '/#work', sec: 'work', label: 'Work', icon: 'work' },
   { href: '/#open-source', sec: 'open-source', label: 'Open source', icon: 'open-source' },
+  { href: '/#reviewing', sec: 'reviewing', label: 'Reviewing', icon: 'reviewing' },
   { href: '/#hackathons', sec: 'hackathons', label: 'Hackathons', icon: 'hackathons' },
-  { href: '/#writing', sec: 'writing', label: 'Writing', icon: 'writing', current: path.startsWith('/posts/') },
+  { href: '/#blog', sec: 'blog', label: 'Blog', icon: 'writing', current: path.startsWith('/posts/') },
 ];
-// The laptop sidebar also lists Reviewing, and the repositories with how many pull requests each has.
-const side = [nav[1], { href: '/#reviewing', sec: 'reviewing', label: 'Reviewing' }, nav[2], nav[3], nav[4]];
+// The laptop sidebar lists the sections, then the repositories with how many pull requests each has.
+const side = nav.slice(1);
 const GROUPS = [
   ['vLLM', ['vllm-project/vllm'], 'vllm-project-vllm'],
   ['FlashAttention', ['Dao-AILab/flash-attention', 'vllm-project/flash-attention'], 'dao-ailab-flash-attention'],
@@ -127,7 +127,7 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
           const start = () => { land(); if (ro) { ro.observe(document.body); setTimeout(() => ro.disconnect(), 2500); } };
           if (document.readyState === 'complete') start(); else addEventListener('load', start);
         }
-        const ids = ['top', 'work', 'reviewing', 'open-source', 'hackathons', 'writing'];
+        const ids = ['top', 'open-source', 'reviewing', 'hackathons', 'blog'];
         const els = ids.map((id) => document.getElementById(id)).filter(Boolean);
         const links = [...document.querySelectorAll('[data-sec]')];
         let cur = '';
@@ -140,7 +140,7 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
           cur = id;
           for (const a of links) {
             const s = a.dataset.sec;
-            const on = s === id || (id === 'reviewing' && s === 'work' && !a.closest('.side'));
+            const on = s === id;
             if (on) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
           }
         };

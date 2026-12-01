@@ -12,7 +12,7 @@ export default defineConfig({
   site: 'https://devanshi-code18.github.io',
   trailingSlash: 'always',
   // the old section pages only forward to the home page now
-  integrations: [sitemap({ filter: (page) => !/\/(work|open-source|hackathons|writing)\/$/.test(page) })],
+  integrations: [sitemap({ filter: (page) => !/\/(work|open-source|hackathons|writing|blog)\/$/.test(page) })],
   markdown: {
     processor: unified({
       // $x^2$ inline and $$...$$ blocks are typeset with KaTeX.
