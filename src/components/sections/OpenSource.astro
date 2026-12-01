@@ -2,7 +2,7 @@
 import OssCard from '../OssCard.astro';
 import { SITE } from '../../site.js';
 import { getAllPRs, repoName, repoLogo, projectName, allMergedUrl } from '../../lib/oss.js';
-import { fmtDate } from '../../lib/posts.js';
+import { OSS_GROUPS } from '../../oss-impact.js';
 
 const merged = await getAllPRs();
 // vLLM first, FlashAttention (and vLLM's fork of it) right below, then the rest. Inside each repo, merged first.
@@ -10,6 +10,17 @@ const FIRST = ['vllm-project/vllm', 'Dao-AILab/flash-attention', 'vllm-project/f
 const rank = (r) => (FIRST.includes(r) ? FIRST.indexOf(r) : FIRST.length);
 const slug = (r) => r.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const repos = [...new Set(merged.map((p) => p.repo))].sort((a, b) => rank(a) - rank(b));
+// Every contribution by impact (src/oss-impact.js); a pull request not described there yet still shows, by title.
+const listed = new Set(OSS_GROUPS.flatMap((g) => g.themes.flatMap((t) => t.items.flatMap((it) => it.prs.map((n) => `${g.repo}#${n}`)))));
+const groups = OSS_GROUPS.map((g) => ({ ...g, themes: [...g.themes] }));
+for (const r of repos) {
+  const extra = merged.filter((p) => p.repo === r && !listed.has(`${r}#${p.number}`));
+  if (!extra.length) continue;
+  let g = groups.find((x) => x.repo === r);
+  if (!g) { g = { repo: r, themes: [] }; groups.push(g); }
+  g.themes.push({ label: 'More', items: extra.map((p) => ({ prs: [p.number], text: p.title + '.' })) });
+}
+groups.sort((a, b) => rank(a.repo) - rank(b.repo));
 ---
 <section class="sec" id="open-source">
     <h2 class="page-title">Open source</h2>
@@ -24,18 +35,29 @@ const repos = [...new Set(merged.map((p) => p.repo))].sort((a, b) => rank(a) - r
     </section>
 
     <section class="block">
-      <h3 class="label">Full list</h3>
-      {repos.map((r) => (
-        <div class="repo-group" id={`oss-${slug(r)}`}>
+      <h3 class="label">All contributions</h3>
+      {groups.map((g) => (
+        <div class="repo-group" id={`oss-${slug(g.repo)}`}>
           <h4 class="repo-head">
-            {repoLogo(repoName(r)) && <img class="logo logo-lg" src={repoLogo(repoName(r))} alt="" width="112" height="112" />}
-            <span>{projectName(repoName(r))}</span>
+            {repoLogo(repoName(g.repo)) && <img class="logo logo-lg" src={repoLogo(repoName(g.repo))} alt="" width="112" height="112" />}
+            <a href={`https://github.com/${g.repo}`}>{projectName(repoName(g.repo))}</a>
+            {g.about && <span class="about">{g.about}</span>}
           </h4>
-          <ul class="pr-list">
-            {merged.filter((p) => p.repo === r).map((p) => (
-              <li><a href={p.url}><span class="t">{p.title}</span><span class="n">#{p.number}</span><time datetime={p.date.toISOString()}>{fmtDate(p.date, { month: 'short', year: 'numeric' })}</time></a></li>
+          <ol class="themes">
+            {g.themes.map((t, k) => (
+              <li>
+                <span class="k">{String(k + 1).padStart(2, '0')}</span>
+                <div class="theme">
+                  <strong>{t.label}</strong>
+                  <ul>
+                    {t.items.map((it) => (
+                      <li>{it.text.replace(/(\d) (ms|s|µs)\b/g, '$1\u00a0$2')} <span class="refs">{it.prs.map((n, x) => <>{x > 0 && ', '}<a href={`https://github.com/${g.repo}/pull/${n}`}>#{n}</a></>)}</span></li>
+                    ))}
+                  </ul>
+                </div>
+              </li>
             ))}
-          </ul>
+          </ol>
         </div>
       ))}
       <p class="more"><a href={allMergedUrl()}>All pull requests on GitHub →</a></p>

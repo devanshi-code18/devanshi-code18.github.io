@@ -82,7 +82,7 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
     </header>
     <div class="app">
       <aside class="side" aria-label="Sections">
-        <a class="brand" href="/" data-sec="top"><svg class="brand-mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M10.4 2.6C14.6 2.4 17.6 5.3 17.4 9.6 17.2 14 14.2 17.5 9.8 17.4 5.6 17.3 2.5 14.4 2.7 10 2.9 5.8 6.1 2.8 10.4 2.6Z" /></svg>{SITE.name}</a>
+        <a class="brand" href="/" data-sec="top"><svg class="brand-mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M10.4 2.6C14.6 2.4 17.6 5.3 17.4 9.6 17.2 14 14.2 17.5 9.8 17.4 5.6 17.3 2.5 14.4 2.7 10 2.9 5.8 6.1 2.8 10.4 2.6Z" /></svg>Home</a>
         <nav class="side-nav">
           {side.map((n) => <a href={n.href} data-sec={n.sec} aria-current={n.current ? 'location' : undefined}>{n.label}</a>)}
         </nav>
