@@ -11,10 +11,10 @@ const FIRST = ['vllm-project/vllm', 'Dao-AILab/flash-attention', 'vllm-project/f
 const rank = (r) => (FIRST.includes(r) ? FIRST.indexOf(r) : FIRST.length);
 const repos = [...new Set(merged.map((p) => p.repo))].sort((a, b) => rank(a) - rank(b));
 ---
-<Base title="Open source" description="Devanshi Jain: fixes and speedups in vLLM, PyTorch (torchao) and Humming, from int4 kernels to quantized models and benchmarks.">
+<Base title="Open source" description="Devanshi Jain: fixes and speedups in vLLM, PyTorch and FlashAttention, from bit-exact RL log-probs and batch-invariant decode to B200 attention kernels.">
   <article class="page">
     <h1 class="page-title">Open source</h1>
-    <p class="one-liner">Fixes and speedups in vLLM and PyTorch.</p>
+    <p class="one-liner">Fixes and speedups in vLLM, PyTorch and FlashAttention.</p>
 
     <section class="block">
       <h2 class="label">Highlights</h2>

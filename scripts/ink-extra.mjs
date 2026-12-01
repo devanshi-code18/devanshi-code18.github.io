@@ -198,3 +198,112 @@ K = 1700;
   fs.writeFileSync(path.join(ROOT, 'src/figures/rl-match.svg'), out);
   console.log('rl-match.svg written', out.length, 'bytes');
 }
+
+// ---- Open source cards, round 2 (top six by impact) ----------------------------------------
+const card = (name, body, hold) => {
+  const out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" aria-hidden="true" focusable="false" data-smil="1" data-hold="${hold}"><g transform="translate(364 240) scale(1.12) translate(-364 -240)" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>\n`;
+  fs.writeFileSync(path.join(ROOT, `src/figures/${name}.svg`), out);
+  console.log(`${name}.svg written`, out.length, 'bytes');
+};
+const clock = (T) => ({ kt: (v) => (v / T).toFixed(4), dur: `${T}s`, rep: 'repeatCount="indefinite"' });
+const EASE = '0.45 0 0.55 1';
+const drawIn = (c, s, e, f0, f1) => `<animate attributeName="stroke-dashoffset" dur="${c.dur}" ${c.rep} keyTimes="0;${c.kt(s)};${c.kt(e)};1" values="1.02;1.02;0;0"/><animate attributeName="opacity" dur="${c.dur}" ${c.rep} keyTimes="0;${c.kt(f0)};${c.kt(f1)};1" values="1;1;0;0"/>`;
+const rr = (x, y, w, h, r) => `M${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}H${x + r}Q${x} ${y + h} ${x} ${y + h - r}V${y + r}Q${x} ${y} ${x + r} ${y}Z`;
+
+// vllm#69886: one long KV row read serially, then cut at fixed points into parallel lanes that
+// are read at once and folded into one result, in order.
+{
+  const c = clock(7), { kt, dur, rep } = c;
+  const tw = 56, th = 40, step = 64, X = 100, Y = 133, LG = 58, R0 = 220; // lanes from Y; the single row sits at R0
+  let b = '';
+  for (let i = 0; i < 8; i++) {
+    const xb = X + i * step, lane = Math.floor(i / 2), pos = i % 2, dx = pos * step - i * step, dy = Y + lane * LG - R0;
+    b += `<g><animateTransform attributeName="transform" type="translate" dur="${dur}" ${rep} calcMode="spline" keyTimes="0;${kt(2.4)};${kt(3.1)};${kt(5.9)};${kt(6.6)};1" keySplines="0 0 1 1;${EASE};0 0 1 1;${EASE};0 0 1 1" values="0 0;0 0;${dx} ${dy};${dx} ${dy};0 0;0 0"/><path d="${rr(xb, R0, tw, th, 7)}" fill="#fff"/></g>`;
+  }
+  const scan = (y0, x0, x1, t0, t1) => `<line x1="${x0}" y1="${y0 - 9}" x2="${x0}" y2="${y0 + th + 9}" stroke-width="4.5" opacity="0"><animateTransform attributeName="transform" type="translate" dur="${dur}" ${rep} keyTimes="0;${kt(t0)};${kt(t1)};1" values="0 0;0 0;${x1 - x0} 0;${x1 - x0} 0"/><animate attributeName="opacity" dur="${dur}" ${rep} keyTimes="0;${kt(t0 - 0.05)};${kt(t0)};${kt(t1)};${kt(t1 + 0.1)};1" values="0;0;1;1;0;0"/></line>`;
+  b += scan(R0, X - 8, X + 8 * step, 0.2, 2.2);
+  for (let l = 0; l < 4; l++) b += scan(Y + l * LG, X - 8, X + 2 * step, 3.3, 3.95);
+  const BX = 476, BY = Y + 1.5 * LG + th / 2 - 31, BW = 84, BH = 62, by = BY + BH / 2;
+  for (let l = 0; l < 4; l++) {
+    const ly = Y + l * LG + th / 2, s = 4.05 + l * 0.17;
+    b += `<path d="M244 ${ly}Q${(244 + BX) / 2} ${ly} ${BX - 8} ${by}" pathLength="1" stroke-dasharray="1 1.1" stroke-dashoffset="1.02">${drawIn(c, s, s + 0.4, 5.6, 5.9)}</path>`;
+  }
+  b += `<path d="${rr(BX, BY, BW, BH, 9)}" fill="#fff" pathLength="1" stroke-dasharray="1 1.1" stroke-dashoffset="1.02">${drawIn(c, 4.75, 5.15, 5.6, 5.9)}</path>`;
+  b += `<path d="${rr(BX + 18, BY + 16, BW - 36, BH - 32, 4)}" fill="${INK}" stroke="none" opacity="0"><animate attributeName="opacity" dur="${dur}" ${rep} keyTimes="0;${kt(5.1)};${kt(5.25)};${kt(5.6)};${kt(5.9)};1" values="0;0;1;1;0;0"/></path>`;
+  card('split-kv', b, 5.3);
+}
+
+// Dao#3241: a long KV row with a sliding window over its end. The split cuts start spread over
+// the whole row (three of four workers idle outside the window), then move inside the window.
+{
+  const c = clock(6), { kt, dur, rep } = c;
+  const bw = 44, bh = 58, st = 50, X = 66, Y = 170, n = 12, w0 = 8;
+  let b = '';
+  for (let i = 0; i < n; i++) b += `<path d="${rr(X + i * st, Y, bw, bh, 6)}"${i < w0 ? ' stroke-opacity="0.35"' : ''}/>`;
+  b += `<path d="${rr(X + w0 * st - 10, Y - 13, (n - w0) * st + 14, bh + 26, 11)}" stroke-width="4.6"/>`;
+  const move = (v0, v1) => `<animateTransform attributeName="transform" type="translate" dur="${dur}" ${rep} calcMode="spline" keyTimes="0;${kt(1.6)};${kt(2.5)};${kt(4.8)};${kt(5.6)};1" keySplines="0 0 1 1;${EASE};0 0 1 1;${EASE};0 0 1 1" values="${v0};${v0};${v1};${v1};${v0};${v0}"/>`;
+  const cutX = (k) => X + k * st - 3;
+  [[3, 9], [6, 10], [9, 11]].forEach(([k0, k1]) => {
+    b += `<g>${move('0 0', `${cutX(k1) - cutX(k0)} 0`)}<line x1="${cutX(k0)}" y1="${Y - 30}" x2="${cutX(k0)}" y2="${Y + bh + 30}" stroke-dasharray="7 7"/></g>`;
+  });
+  const segC = (a, len) => X + (a + len / 2) * st - 3;
+  [[[0, 3], [8, 1]], [[3, 3], [9, 1]], [[6, 3], [10, 1]], [[9, 3], [11, 1]]].forEach(([[a0, l0], [a1, l1]], j) => {
+    const x0 = segC(a0, l0), x1 = segC(a1, l1), y0 = Y + bh + 84;
+    const idle = j < 3;
+    b += `<g>${move('0 0', `${x1 - x0} 0`)}<g${idle ? ' opacity="0.35"' : ''}>${idle ? `<animate attributeName="opacity" dur="${dur}" ${rep} keyTimes="0;${kt(1.6)};${kt(2.5)};${kt(4.8)};${kt(5.6)};1" values="0.35;0.35;1;1;0.35;0.35"/>` : ''}<path d="M${x0} ${y0}V${y0 - 42}M${x0 - 12} ${y0 - 30}L${x0} ${y0 - 42}L${x0 + 12} ${y0 - 30}"/></g></g>`;
+  });
+  card('window-splits', b, 3.5);
+}
+
+// vllm#70529: one request alone, and the same request inside a batch that keeps changing: its
+// row moves and its neighbours' bars change, but its own bars never do.
+{
+  const c = clock(7.5), { kt, dur, rep } = c;
+  const slots = [104, 176, 248, 320], RX = 420, RW = 196, RH = 54;
+  const H = [22, 31, 14, 35, 18, 27, 11];
+  const others = [[[30, 12, 25, 9, 33, 16, 21], [14, 28, 10, 24, 31, 8, 26], [25, 18, 34, 13, 9, 29, 17]],
+                  [[11, 26, 33, 19, 8, 24, 30], [32, 9, 21, 28, 15, 34, 12], [17, 30, 12, 9, 26, 20, 35]],
+                  [[27, 20, 9, 31, 24, 13, 18], [10, 34, 26, 16, 29, 22, 9], [33, 11, 19, 27, 12, 31, 24]]];
+  const perm = [[2, 0, 1, 3], [0, 2, 3, 1], [3, 1, 0, 2]]; // slot of [H, a, b, c] in each phase
+  const tk = `0;${kt(1.6)};${kt(2.3)};${kt(4.0)};${kt(4.7)};${kt(6.4)};${kt(7.1)};1`;
+  const ks = `0 0 1 1;${EASE};0 0 1 1;${EASE};0 0 1 1;${EASE};0 0 1 1`;
+  const seq = (v) => [v[0], v[0], v[1], v[1], v[2], v[2], v[0], v[0]].join(';');
+  const bars = (x0, y0, hs, anim) => (hs || anim[0]).map((h, j) => {
+    const x = x0 + 16 + j * 25, base = y0 + RH - 10;
+    if (!anim) return `<rect x="${x}" y="${base - h}" width="12" height="${h}" rx="2" fill="${INK}" stroke="none"/>`;
+    const hv = anim.map((a) => a[j]);
+    return `<rect x="${x}" y="${base - hv[0]}" width="12" height="${hv[0]}" rx="2" fill="${INK}" stroke="none"><animate attributeName="height" dur="${dur}" ${rep} calcMode="spline" keyTimes="${tk}" keySplines="${ks}" values="${seq(hv)}"/><animate attributeName="y" dur="${dur}" ${rep} calcMode="spline" keyTimes="${tk}" keySplines="${ks}" values="${seq(hv.map((v) => base - v))}"/></rect>`;
+  }).join('');
+  let b = '';
+  // alone
+  const LY = 212;
+  b += `<path d="${rr(90, LY, RW, RH, 9)}" fill="#fff" stroke-width="4.6"/>${bars(90, LY, H)}`;
+  b += `<path d="M318 ${LY + 19}H372M318 ${LY + 35}H372"/>`;
+  // batch rows
+  for (let r = 0; r < 4; r++) {
+    const ys = perm.map((p) => slots[p[r]] - slots[perm[0][r]]);
+    const tr = `<animateTransform attributeName="transform" type="translate" dur="${dur}" ${rep} calcMode="spline" keyTimes="${tk}" keySplines="${ks}" values="${seq(ys.map((y) => `0 ${y}`))}"/>`;
+    const y0 = slots[perm[0][r]];
+    b += `<g>${tr}<path d="${rr(RX, y0, RW, RH, 9)}" fill="#fff"${r === 0 ? ' stroke-width="4.6"' : ''}/>${r === 0 ? bars(RX, y0, H) : bars(RX, y0, null, others[r - 1])}</g>`;
+  }
+  card('same-bits', b, 0.5);
+}
+
+// Dao#3244: a softcapped score curve under its cap. A token crawls along it while the score is
+// divided (÷); after the swap to a multiply (×) it races along.
+{
+  const c = clock(6.4), { kt, dur, rep } = c;
+  let b = '';
+  b += `<path d="M112 92V384H624"/>`;
+  b += `<path d="M112 140H630" stroke-dasharray="10 9" stroke-opacity="0.6"/>`;
+  const pts = []; for (let x = 128; x <= 614; x += 6) pts.push([x, 384 - 238 * Math.tanh((x - 128) / 150)]);
+  const cd = smoothD(pts);
+  b += `<path d="${cd}" stroke-width="3.6"/>`;
+  const KP = [[0, 0], [0.4, 0], [3.4, 1], [3.5, 1], [3.55, 0], [3.95, 0], [4.55, 1], [4.62, 1], [4.67, 0], [4.8, 0], [5.4, 1], [6.4, 1]];
+  const OP = [[0, 0], [0.3, 0], [0.4, 1], [3.4, 1], [3.5, 0], [3.85, 0], [3.95, 1], [4.55, 1], [4.62, 0], [4.72, 0], [4.8, 1], [5.4, 1], [5.5, 0], [6.4, 0]];
+  b += `<rect x="-9" y="-9" width="18" height="18" rx="3" fill="${INK}" stroke="none"><animateMotion dur="${dur}" ${rep} calcMode="linear" keyTimes="${KP.map((k) => kt(k[0])).join(';')}" keyPoints="${KP.map((k) => k[1]).join(';')}" path="${cd}"/><animate attributeName="opacity" dur="${dur}" ${rep} keyTimes="${OP.map((k) => kt(k[0])).join(';')}" values="${OP.map((k) => k[1]).join(';')}"/></rect>`;
+  const sw = (on) => `<animate attributeName="opacity" dur="${dur}" ${rep} keyTimes="0;${kt(3.45)};${kt(3.75)};${kt(5.7)};${kt(6.0)};1" values="${on ? '1;1;0;0;1;1' : '0;0;1;1;0;0'}"/>`;
+  b += `<g>${sw(true)}<path d="M184 96H220"/><circle cx="202" cy="82" r="4.6" fill="${INK}" stroke="none"/><circle cx="202" cy="110" r="4.6" fill="${INK}" stroke="none"/></g>`;
+  b += `<g opacity="0">${sw(false)}<path d="M189 83L215 109M215 83L189 109"/></g>`;
+  card('softcap', b, 4.2);
+}
