@@ -1,0 +1,305 @@
+---
+// A small chain-reaction machine in hand-inked lines down the right margin, run by scrolling.
+// A ball beside the name rolls off a ledge, zigzags down ramps, tips a seesaw, winds through a
+// tube and knocks over a staircase of dominoes; the last domino pushes a matrix block off its
+// ledge, and the block falls, bounces off two walls and drops through a funnel into the one empty
+// slot of a matrix at the bottom. On narrow screens: a shorter run down the right edge.
+// Decoration only: nothing without scripts; with reduced motion it shows the finished machine.
+---
+<div class="machine" aria-hidden="true"><svg class="machine-svg"></svg></div>
+
+<script>
+  const root = document.querySelector('.machine');
+  const main = document.getElementById('main');
+  if (root && main) {
+    const svg = root.querySelector('svg');
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const rnd = (k) => { const n = Math.sin(k * 127.1 + 311.7) * 43758.5453; return n - Math.floor(n); };
+    const f1 = (n) => n.toFixed(1);
+    const ease = (t) => t * t * (3 - 2 * t);
+    let T = [], S = null;
+
+    // ---- drawing helpers (hand-inked: slightly bowed strokes that overshoot a little) ----------
+    let K = 0;
+    const j = (a = 1) => (rnd(K += 1) - 0.5) * a;
+    const stroke = (x0, y0, x1, y1, bow = 0.8) => {
+      const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, o = Math.min(2, L * 0.04);
+      const b = j(2) * bow, mx = (x0 + x1) / 2 - uy * b, my = (y0 + y1) / 2 + ux * b;
+      return `M${f1(x0 - ux * o)} ${f1(y0 - uy * o)}Q${f1(mx)} ${f1(my)} ${f1(x1 + ux * o)} ${f1(y1 + uy * o)}`;
+    };
+    const poly = (pts) => 'M' + pts.map(([x, y]) => `${f1(x)} ${f1(y)}`).join('L');
+    const blob = (r, k) => { let d = ''; for (let a = 0; a < 14; a++) { const t = (a / 14) * Math.PI * 2, rr = r * (0.9 + rnd(k + a) * 0.18); d += `${a ? 'L' : 'M'}${f1(Math.cos(t) * rr)} ${f1(Math.sin(t) * rr)}`; } return d + 'Z'; };
+    const square = (s, k) => { const h = s / 2; K = k; const P = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([x, y]) => [x + j(s * 0.08), y + j(s * 0.08)]); return P.map((p, i) => stroke(...p, ...P[(i + 1) % 4], 0.3)).join(''); };
+
+    // ---- the track: every point the moving thing passes, with what moves and what it does -------
+    // cost = how much scrolling the stretch takes; events (rolls, the domino run) get extra.
+    const push = (x, y, who, more = {}, extra = 0) => {
+      const p = T[T.length - 1];
+      const dy = p ? Math.max(0, y - p.y) : 0, dx = p ? Math.abs(x - p.x) : 0;
+      T.push({ x, y, who, cost: (p ? p.cost : 0) + dy + dx * 0.22 + extra, ...more });
+    };
+    const seg = (x0, y0, x1, y1, who, more = {}, step = 3, extra = 0) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / step));
+      for (let i = 1; i <= n; i++) push(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, who, typeof more === 'function' ? more(i / n) : more, extra / n);
+    };
+
+    const build = () => {
+      const mr = main.getBoundingClientRect();
+      const name = document.querySelector('.hero h1');
+      if (!name) return;
+      const W = main.offsetWidth, H = main.offsetHeight, M = innerWidth - mr.right;
+      const yOf = (sel, f = 0) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return r.top - mr.top + r.height * f; };
+      const yOS = yOf('#open-source') ?? H * 0.2, yRev = yOf('#reviewing') ?? H * 0.6, yHack = yOf('#hackathons') ?? H * 0.75;
+      const full = innerWidth >= 1024 && M >= 130;
+      T = []; K = 7;
+      let ink = '';
+      // where the name ends, on its first line
+      const range = document.createRange(); range.selectNodeContents(name);
+      const rects = [...range.getClientRects()];
+      const first = rects[0] || name.getBoundingClientRect();
+      const lastR = rects.filter((r) => Math.abs(r.top - first.top) < 4).pop() || first;
+      const nameEnd = lastR.right - mr.left, base = first.top - mr.top + first.height * 0.8;
+
+      // the matrix at the bottom: 3 x 4 cells in brackets, the bottom-middle cell missing
+      const finale = (cx, cy, cell, gap, ballR) => {
+        const pitch = cell + gap, gw = 3 * pitch - gap, gh = 4 * pitch - gap;
+        const slot = (i) => [cx - gw / 2 + (i % 3) * pitch + cell / 2, cy - gh / 2 + Math.floor(i / 3) * pitch + cell / 2];
+        let cells = '';
+        const solid = new Set([0, 4, 8]);
+        for (let i = 0; i < 12; i++) {
+          if (i === 10) continue;
+          const [x, y] = slot(i);
+          cells += solid.has(i) ? `<path class="fill" transform="translate(${f1(x)} ${f1(y)})" d="${blob(cell * 0.46, i * 5)}"/>` : `<path transform="translate(${f1(x)} ${f1(y)})" d="${square(cell, i * 11)}"/>`;
+        }
+        const bx = gw / 2 + gap + 2, by = gh / 2 + gap, lip = cell * 0.45;
+        const br = (s) => { const x = cx + s * bx; return stroke(x - s * lip, cy - by, x, cy - by, 0.2) + stroke(x, cy - by, x, cy + by, 0.6) + stroke(x, cy + by, x - s * lip, cy + by, 0.2); };
+        const [sx, sy] = slot(10);
+        const fw = Math.max(gw * 0.9, 40), ft = cy - gh / 2 - gap - 46, fm = cy - gh / 2 - gap - 12;
+        const funnel = stroke(sx - fw / 2, ft, sx - cell * 0.75, fm) + stroke(sx + fw / 2, ft, sx + cell * 0.75, fm);
+        const sparks = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b], k) => stroke(cx + a * (bx + 6), cy + b * (by + 6), cx + a * (bx + 13 + k % 2 * 3), cy + b * (by + 13 - k % 2 * 3), 0.2)).join('');
+        return { slot: [sx, sy], top: ft, html: `<g class="ink">${cells}${br(-1)}${br(1)}${funnel}</g><g class="sparks"><path d="${sparks}"/></g>`, cell };
+      };
+
+      if (full) {
+        const Lx = W + 16, Rx = W + Math.min(M - 18, 190), w = Rx - Lx, cx = (Lx + Rx) / 2, r = 6;
+        // 1. the ball sits just after the name, on a ledge that runs out into the margin
+        const lx0 = nameEnd + 10, ly0 = base, lx1 = Rx - 2, slope = 0.07, ly1 = ly0 + (lx1 - lx0) * slope;
+        ink += `<path d="${stroke(lx0, ly0, lx1, ly1, 0.3)}"/>`;
+        const bx0 = lx0 + 10 + r;
+        push(bx0, ly0 + (bx0 - lx0) * slope - r, 'ball', { roll: 0 });
+        seg(bx0, ly0 + (bx0 - lx0) * slope - r, lx1, ly1 - r, 'ball', { roll: 1 }, 4);
+        // 2. zigzag ramps down to the Open source heading
+        const span = (yOS - 30) - (ly1 + 40), n = Math.max(1, Math.min(4, Math.floor(span / 120)));
+        let side = 1, px = lx1, py = ly1 - r;
+        for (let k = 0; k < n; k++) {
+          const yt = ly1 + 40 + (k + 0.3) * (span / n), drop = w * 0.22;
+          const xa = side > 0 ? Rx - 4 : Lx + 4, xb = side > 0 ? Lx + 6 : Rx - 6;
+          ink += `<path d="${stroke(xa + side * 3, yt - 1, xb, yt + drop, 0.4)}"/>`;
+          seg(px, py, xa - side * r, yt - r - 1, 'ball', { air: 1 });
+          seg(xa - side * r, yt - r - 1, xb, yt + drop - r, 'ball', { roll: 1 }, 3);
+          px = xb; py = yt + drop - r; side = -side;
+        }
+        // 3. a seesaw at the Open source heading: the ball lands on the high end and rides it down
+        const sideNow = px < cx ? -1 : 1, yP = yOS + 26, hb = w * 0.42, th = 0.24;
+        ink += `<path d="${poly([[cx - 7, yP + 13], [cx, yP + 1], [cx + 7, yP + 13]])}Z"/>`;
+        const endAt = (a) => [cx + sideNow * hb * Math.cos(a), yP + sideNow * hb * Math.sin(a)];
+        const aLand = -th * sideNow, aDown = th * sideNow;
+        const [ex0, ey0] = endAt(aLand);
+        seg(px, py, ex0 - sideNow * 2, ey0 - r - 2, 'ball', { air: 1, see: 0 });
+        for (let i = 1; i <= 24; i++) {
+          const a = aLand + (aDown - aLand) * ease(i / 24), [ex, ey] = endAt(a);
+          push(ex - sideNow * 2, ey - r - 2, 'ball', { see: i / 24 }, 3);
+        }
+        S = { see: { cx, yP, hb, aLand, aDown } };
+        // 4. a winding tube through Open source
+        const [exD, eyD] = endAt(aDown);
+        const t0 = eyD + 54, t1 = Math.max(t0 + 260, yRev - 250), amp = w * 0.3, xc = (u) => cx + sideNow * amp * Math.cos(Math.PI * 2 * u);
+        const mid = [], wallA = [], wallB = [], tw = r + 4;
+        for (let i = 0; i <= 90; i++) {
+          const u = i / 90, y = t0 + (t1 - t0) * u, x = xc(u);
+          const dxdy = (-sideNow * amp * Math.PI * 2 * Math.sin(Math.PI * 2 * u)) / (t1 - t0), nl = Math.hypot(1, dxdy);
+          mid.push([x, y]); wallA.push([x - tw / nl, y + tw * dxdy / nl]); wallB.push([x + tw / nl, y - tw * dxdy / nl]);
+        }
+        ink += `<path d="${poly(wallA)}"/><path d="${poly(wallB)}"/>`;
+        ink += `<path d="${stroke(mid[0][0] - tw - 9, t0 - 16, mid[0][0] - tw, t0, 0.2)}"/><path d="${stroke(mid[0][0] + tw + 9, t0 - 16, mid[0][0] + tw, t0, 0.2)}"/>`;
+        seg(exD - sideNow * 2, eyD - r - 2, mid[0][0], t0 - 10, 'ball', { air: 1, see: 1 });
+        for (const [x, y] of mid) push(x, y, 'ball', { roll: 1, see: 1 });
+        // 5. a staircase of dominoes; the last one pushes the matrix block off its landing
+        const dir = -sideNow, nD = 6, tread = (w * 0.78) / nD, rise = 15, dh = 25, dw = 5;
+        const sx0 = cx + sideNow * w * 0.42, sy0 = t1 + 46;
+        let steps = [[sx0, sy0]];
+        const doms = [];
+        for (let k = 0; k < nD; k++) {
+          const x0 = sx0 + dir * k * tread, y0 = sy0 + k * rise;
+          steps.push([x0 + dir * tread, y0]);
+          if (k < nD - 1) steps.push([x0 + dir * tread, y0 + rise]);
+          doms.push({ x: dir > 0 ? x0 + tread - dw - 1 : x0 - tread + 1, y: y0 });
+        }
+        const landX = sx0 + dir * nD * tread, landY = sy0 + (nD - 1) * rise;
+        steps.push([landX + dir * 22, landY]);
+        ink += `<path d="${poly(steps)}"/>`;
+        const blockS = 12;
+        const blockAt = [landX + dir * 9, landY - blockS / 2];
+        seg(mid[mid.length - 1][0], mid[mid.length - 1][1], sx0 + dir * (r + 4), sy0 - r, 'ball', { air: 1, see: 1 });
+        const restX = dir > 0 ? doms[0].x - r - 1 : doms[0].x + dw + r + 1;
+        seg(sx0 + dir * (r + 4), sy0 - r, restX, sy0 - r, 'ball', { roll: 1, see: 1 }, 3, 10);
+        for (let k = 0; k < nD; k++) {
+          const d0 = doms[k];
+          for (let i = 1; i <= 10; i++) push(d0.x, d0.y - dh + rise * (i / 10), 'chain', { c: k + i / 10, see: 1 }, 2.4);
+        }
+        S.doms = doms; S.dir = dir; S.dh = dh; S.dw = dw; S.ballRest = [restX, sy0 - r];
+        // 6. the block slides off, falls, and bounces off two walls
+        push(blockAt[0], blockAt[1], 'block', { c: nD, see: 1 });
+        seg(blockAt[0], blockAt[1], landX + dir * 24, landY - blockS / 2 + 2, 'block', { c: nD, see: 1 }, 3, 20);
+        const fx = landX + dir * 24, fy = landY - blockS / 2 + 2;
+        const yF = H - 92;
+        const fin = finale(cx, yF, 13, 4, r);
+        const wall1Y = Math.max(fy + 160, yHack - 40), wall1X = fx + dir * 4;
+        const wall2Y = wall1Y + w * 0.9, wall2X = cx - dir * w * 0.46;
+        ink += `<path d="${stroke(wall1X - dir * 2, wall1Y - 24, wall1X + dir * 14, wall1Y + 18, 0.2)}"/>`;
+        ink += `<path d="${stroke(wall2X - dir * 3, wall2Y - 26, wall2X - dir * 3, wall2Y + 26, 0.3)}"/>`;
+        seg(fx, fy, wall1X - dir * 3, wall1Y - 8, 'block', { air: 1, c: nD, see: 1, hit: 0 });
+        seg(wall1X - dir * 3, wall1Y - 8, wall2X + dir * 9, wall2Y, 'block', { air: 1, c: nD, see: 1, hit: 1 });
+        seg(wall2X + dir * 9, wall2Y, fin.slot[0], fin.top - 10, 'block', { air: 1, c: nD, see: 1, hit: 2 });
+        seg(fin.slot[0], fin.top - 10, fin.slot[0], fin.slot[1], 'block', { air: 2, c: nD, see: 1, hit: 3 }, 3, 20);
+        S.walls = [[wall1X, wall1Y], [wall2X, wall2Y]];
+        S.fin = fin; S.blockAt = blockAt; S.blockS = blockS; S.r = r; S.full = true;
+        ink += fin.html;
+      } else {
+        // narrow screens: the ball rolls off after the name, falls down the right edge, ticks the
+        // section headings on the way, and fills the matrix at the bottom
+        const wideish = innerWidth >= 1024 && M >= 40, lane = wideish ? W + Math.max(14, M * 0.45) : W - 8, r = wideish ? 4.6 : 3.6;
+        const startX = Math.min(nameEnd + 12, lane - 6), lx1 = wideish ? lane + 6 : W - 3;
+        ink += `<path d="${stroke(Math.min(nameEnd + 4, lane - 14), base, lx1, base + 6, 0.2)}"/>`;
+        push(startX, base - r, 'ball', { roll: 0 });
+        seg(startX, base - r, lane, base + 6 - r, 'ball', { roll: 1 }, 3);
+        const yF = wideish ? H - 80 : H - 56, fin = finale(wideish ? lane : W / 2, yF, wideish ? 11 : 10, 3.5, r);
+        let px = lane, py = base + 6 - r;
+        for (const y of [yOS, yRev, yHack].filter((v) => v && v > py + 40 && v < fin.top - 120)) {
+          ink += `<path d="${stroke(lane - 9, y, lane - 2, y + 5, 0.2)}"/>`;
+          seg(px, py, lane + 1.5, y - r, 'ball', { air: 1 });
+          seg(lane + 1.5, y - r, lane - 1.5, y + 30, 'ball', { air: 1 });
+          px = lane - 1.5; py = y + 30;
+        }
+        if (wideish) {
+          seg(px, py, fin.slot[0], fin.top - 6, 'ball', { air: 1 });
+        } else {
+          const ry = fin.top - 30;
+          ink += `<path d="${stroke(lane + 2, ry, fin.slot[0] + 22, ry + 16, 0.3)}"/>`;
+          seg(px, py, lane, ry - r - 1, 'ball', { air: 1 });
+          seg(lane, ry - r - 1, fin.slot[0] + 20, ry + 15 - r, 'ball', { roll: 1 });
+          seg(fin.slot[0] + 20, ry + 15 - r, fin.slot[0], fin.top - 6, 'ball', { air: 1 });
+        }
+        seg(fin.slot[0], fin.top - 6, fin.slot[0], fin.slot[1], 'ball', { air: 2, hit: 3 }, 3, 16);
+        S = { fin, r, full: false };
+        ink += fin.html;
+      }
+
+      // movers and moving parts
+      let parts = '';
+      if (S.full) {
+        const { cx, yP, hb } = S.see;
+        parts += `<g class="see"><path d="${stroke(cx - hb - 3, yP, cx + hb + 3, yP, 0.2)}"/></g>`;
+        parts += S.doms.map((d) => `<g class="dom"><path d="${poly([[0, 0], [0, -S.dh], [S.dw, -S.dh], [S.dw, 0]])}Z"/></g>`).join('');
+        parts += S.walls.map(() => `<g class="hit" opacity="0"><path d="M-9 -7L-15 -11M-10 0L-17 0M-9 7L-15 11"/></g>`).join('');
+        parts += `<g class="block"><path d="${square(S.blockS, 3)}"/></g>`;
+      }
+      parts += `<g class="ball"><path class="fill" d="${blob(S.r, 21)}"/></g>`;
+      parts += `<g class="slotfill" opacity="0" transform="translate(${f1(S.fin.slot[0])} ${f1(S.fin.slot[1])})"><path class="fill" d="${blob(S.fin.cell * 0.46, 77)}"/></g>`;
+      const RW = Math.max(W, Math.min(W + M - 2, Math.ceil(Math.max(...T.map((p) => p.x)) + 40)));
+      svg.setAttribute('width', RW); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${RW} ${H}`);
+      svg.innerHTML = `<g class="ink">${ink}</g>${parts}`;
+      S.ball = svg.querySelector('.ball'); S.block = svg.querySelector('.block'); S.seeG = svg.querySelector('.see');
+      S.domG = [...svg.querySelectorAll('.dom')]; S.hitG = [...svg.querySelectorAll('.hit')];
+      S.slotG = svg.querySelector('.slotfill'); S.sparks = svg.querySelector('.sparks');
+      // spread the cost over the height, so the moving thing keeps pace with the reader
+      const c0 = T[0].cost, c1 = T[T.length - 1].cost, y0 = T[0].y, y1 = T[T.length - 1].y;
+      for (const p of T) p.v = y0 + ((p.cost - c0) / (c1 - c0 || 1)) * (y1 - y0);
+      S.H = H;
+      draw();
+    };
+
+    const draw = () => {
+      if (!T.length || !S) return;
+      const mr = main.getBoundingClientRect(), top = scrollY + mr.top;
+      const max = document.documentElement.scrollHeight - innerHeight, sc = scrollY;
+      // the line the moving thing keeps to: from its start, easing to just past mid-screen,
+      // and down to the bottom of the screen at the end of the page
+      const endF = 0.55 + 0.35 * ease(Math.min(1, Math.max(0, (sc - (max - innerHeight * 0.8)) / (innerHeight * 0.8))));
+      const baseY = sc + innerHeight * endF - top, lead = ease(Math.min(1, sc / (innerHeight * 0.75)));
+      let tgt = T[0].v + Math.max(0, baseY - T[0].v) * lead;
+      if (still.matches || (max > 0 && sc >= max - 1)) tgt = Infinity;
+      let lo = 0, hi = T.length - 1;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (T[m].v < tgt) lo = m + 1; else hi = m; }
+      if (tgt === Infinity) lo = T.length - 1;
+      const p = T[lo];
+      // ball
+      let ballX = p.x, ballY = p.y;
+      if (p.who !== 'ball' && S.ballRest) [ballX, ballY] = S.ballRest;
+      const spun = p.who === 'ball' ? (p.x / (S.r || 1)) * 57 : 0;
+      S.ball.setAttribute('transform', `translate(${f1(ballX)} ${f1(ballY)}) rotate(${f1(spun)})`);
+      const done = lo === T.length - 1;
+      if (!S.full) S.ball.style.opacity = done ? '0' : '1';
+      if (S.full) {
+        // seesaw
+        const { cx, yP, aLand, aDown } = S.see, a = aLand + (aDown - aLand) * ease(Math.min(1, p.see || 0));
+        S.seeG.setAttribute('transform', `rotate(${f1(a * 57.3)} ${f1(cx)} ${f1(yP)})`);
+        // dominoes fall in turn
+        const c = p.c || 0;
+        S.domG.forEach((g, k) => {
+          const d = S.doms[k], t = Math.min(1, Math.max(0, c - k)), ang = S.dir * (k === S.doms.length - 1 ? 78 : 62) * ease(t);
+          const px = S.dir > 0 ? d.x + S.dw : d.x;
+          g.setAttribute('transform', `translate(${f1(d.x)} ${f1(d.y)}) rotate(${f1(ang)} ${f1(px - d.x)} 0)`);
+        });
+        // block: waits on its landing, then falls (tumbling) and settles square in the slot
+        let bx = S.blockAt[0], by = S.blockAt[1], rot = 0;
+        if (p.who === 'block') {
+          bx = p.x; by = p.y;
+          if (p.air) rot = p.air === 2 ? 0 : (p.y - S.blockAt[1]) * 0.9;
+        }
+        S.block.setAttribute('transform', `translate(${f1(bx)} ${f1(by)}) rotate(${f1(rot)})`);
+        S.block.style.opacity = done ? '0' : '1';
+        S.hitG.forEach((g, k) => {
+          const [wx, wy] = S.walls[k], near = p.who === 'block' && p.hit === k + 1 ? Math.max(0, 1 - Math.abs(p.y - wy) / 60) : 0;
+          const side = k === 0 ? S.dir : -S.dir;
+          g.setAttribute('transform', `translate(${f1(wx + side * 2)} ${f1(wy)}) scale(${-side} 1)`);
+          g.setAttribute('opacity', f1(near));
+        });
+      }
+      S.slotG.setAttribute('opacity', done ? '1' : '0');
+      if (S.sparks) S.sparks.classList.toggle('on', done);
+    };
+
+    let q = 0;
+    addEventListener('scroll', () => { if (!q) q = requestAnimationFrame(() => { q = 0; draw(); }); }, { passive: true });
+    let rq = 0;
+    const rebuild = () => { cancelAnimationFrame(rq); rq = requestAnimationFrame(build); };
+    addEventListener('resize', rebuild);
+    addEventListener('load', rebuild);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(rebuild);
+    if (window.ResizeObserver) new ResizeObserver(rebuild).observe(main);
+    still.addEventListener?.('change', draw);
+    root.classList.add('live');
+    build();
+  }
+</script>
+
+<style is:global>
+  #main { position: relative; }
+  .machine { display: none; position: absolute; top: 0; left: 0; pointer-events: none; z-index: 0; }
+  .machine.live { display: block; }
+  .machine-svg { display: block; overflow: visible; }
+  /* kept in the background: pale ink for the machine, a soft grey for what moves */
+  .machine { --m-line: #d2d2d2; --m-move: #a3a3a3; }
+  .machine path { fill: none; stroke: var(--m-line); stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; }
+  .machine .fill { fill: var(--m-line); stroke: none; }
+  .machine .ball .fill, .machine .slotfill .fill { fill: var(--m-move); }
+  .machine .block path { stroke: var(--m-move); stroke-width: 1.3; }
+  .machine .dom path { fill: var(--bg); }
+  .machine .sparks { opacity: 0; transition: opacity .3s; }
+  .machine .sparks.on { opacity: 1; }
+  .machine .hit path { stroke: var(--m-move); stroke-width: 1; }
+  @media (max-width: 63.99rem) { .machine path { stroke-width: 1; } #main { padding-bottom: 11.5rem; } }
+  @media print { .machine { display: none !important; } }
+  #main > :not(.machine) { position: relative; z-index: 1; }
+</style>

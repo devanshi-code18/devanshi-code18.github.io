@@ -7,7 +7,7 @@ const sponsors = (r) => [r.teams && `Judged ${r.teams} teams`, r.sponsors && `Sp
 ---
 <section class="sec" id="hackathons">
   <h2 class="page-title">Hackathons</h2>
-  <div class="fig-list">
+  <div class="fig-list hack-group" id="hack-wins">
     <Figure name="wins" label="An ink blob drops onto a podium." />
     <div>
       <h3 class="label">Wins</h3>
@@ -21,7 +21,7 @@ const sponsors = (r) => [r.teams && `Judged ${r.teams} teams`, r.sponsors && `Sp
       </ul>
     </div>
   </div>
-  <div class="fig-list fig-list-next">
+  <div class="fig-list fig-list-next hack-group" id="hack-judging">
     <InkFig name="judge" label="A laptop demo and a score sheet being ticked." />
     <div>
       <h3 class="label">Judging</h3>

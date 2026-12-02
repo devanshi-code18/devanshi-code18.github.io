@@ -714,3 +714,7 @@ mark.hl { color: var(--text); background: url("data:image/svg+xml,%3Csvg xmlns='
 @media (min-width: 64rem) { .oss-jump { display: none; } .oss-sum { margin-bottom: 1.5rem; } }
 #open-source .oss-jump + .oss-repo, #open-source .oss-sum + .oss-jump + .oss-repo { border-top: 0; padding-top: .75rem; }
 @media (min-width: 64rem) { #open-source .oss-jump + .oss-repo { border-top: 1px solid var(--line); padding-top: 1.75rem; } }
+
+.hack-group { scroll-margin-top: 2rem; }
+@media (max-width: 63.99rem) { .hack-group { scroll-margin-top: 4.75rem; } }
+@media (max-width: 40rem) { .hack-group { scroll-margin-top: 1rem; } }

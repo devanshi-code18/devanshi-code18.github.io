@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import { SITE } from '../site.js';
 import TabIcon from '../components/TabIcon.astro';
+import ChainMachine from '../components/ChainMachine.astro';
 import { getAllPRs } from '../lib/oss.js';
 import { getWriting } from '../lib/writing.js';
 
@@ -94,7 +95,13 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
               <a href={n.href} data-sec={n.sec} aria-current={n.current ? 'location' : undefined}>{n.label}</a>
               {n.sec === 'open-source' && repoCounts.length > 0 && (
                 <div class="side-repos">
-                  {repoCounts.map((g) => <a href={`/#oss-${g.id}`} data-repo={g.id}>{g.label}<span class="n">{g.n}</span></a>)}
+                  {repoCounts.map((g) => <a href={`/#oss-${g.id}`} data-sub={`oss-${g.id}`}>{g.label}<span class="n">{g.n}</span></a>)}
+                </div>
+              )}
+              {n.sec === 'hackathons' && (
+                <div class="side-repos">
+                  <a href="/#hack-wins" data-sub="hack-wins">Wins<span class="n">{SITE.wins.length}</span></a>
+                  <a href="/#hack-judging" data-sub="hack-judging">Judging<span class="n">{SITE.judge.length}</span></a>
                 </div>
               )}
             </>
@@ -105,6 +112,7 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
       <div class="col">
         <main class="wrap" id="main">
           <slot />
+          {onHome && <ChainMachine />}
         </main>
         <footer class="site-footer">
           <div class="wrap">
@@ -153,8 +161,15 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
         const mark = () => {
           if (!sn) return;
           put(big, sn.querySelector(':scope > a[aria-current]'));
-          const on = document.querySelector('.oss-repo.on');
-          put(small, cur === 'open-source' && on ? sn.querySelector(`a[data-repo="${on.id.slice(4)}"]`) : null);
+          // the tiny squiggle: the repository being read, or Wins / Judging
+          let sub = null;
+          if (cur === 'open-source') { const on = document.querySelector('.oss-repo.on'); sub = on && on.id; }
+          else if (cur === 'hackathons') {
+            const line = innerHeight * 0.35;
+            for (const g of document.querySelectorAll('.hack-group')) if (g.getBoundingClientRect().top <= line) sub = g.id;
+            sub = sub || 'hack-wins';
+          }
+          put(small, sub ? sn.querySelector(`[data-sub="${sub}"]`) : null);
         };
         document.addEventListener('oss-tab', mark);
         const spy = () => {
@@ -162,7 +177,7 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
           let id = 'top';
           for (const el of els) if (el.getBoundingClientRect().top <= line) id = el.id;
           if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) id = els[els.length - 1].id;
-          if (id === cur) return;
+          if (id === cur) { mark(); return; }
           cur = id;
           for (const a of links) {
             const s = a.dataset.sec;
