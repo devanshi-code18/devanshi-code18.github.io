@@ -661,3 +661,22 @@ mark.hl { color: var(--text); background: url("data:image/svg+xml,%3Csvg xmlns='
 
 /* phones: the repository tabs scroll sideways; fade the right edge so that's visible */
 @media (max-width: 40rem) { .oss-tabs { -webkit-mask-image: linear-gradient(to right, #000 82%, transparent); mask-image: linear-gradient(to right, #000 82%, transparent); } }
+
+/* ---- polish 12/1 ---------------------------------------------------------------------- */
+/* 1. laptop: drawings sit to the right of their lists, so every section starts on one left edge */
+@media (min-width: 52.01rem) {
+  .fig-list { grid-template-columns: minmax(0, 1fr) minmax(0, 10rem); }
+  .fig-list > .fig, .fig-list > .figr { grid-column: 2; grid-row: 1; width: 100%; max-width: 10rem; margin-top: .25rem; }
+  .fig-list > :not(.fig):not(.figr) { grid-column: 1; grid-row: 1; }
+}
+/* 2. laptop: the sidebar already carries GitHub, LinkedIn and X */
+@media (min-width: 64rem) { .site-footer .footer-links { display: none; } }
+/* 3. Open source lines stay a readable length */
+.contribs p { max-width: 44rem; }
+/* 4. sidebar: Home reads as selected only at the top of the page */
+.side .brand { color: var(--muted); }
+.side .brand .brand-mark { fill: currentColor; }
+/* 6. phones: a smaller paper stack, so the list starts sooner */
+@media (max-width: 52rem) { #reviewing .fig-list > .fig { max-width: 6.5rem; margin-bottom: 1rem; } }
+/* 7. hackathons: the result gets its own line under the event */
+#hackathons .rows .full { display: block; margin-top: .1rem; }
