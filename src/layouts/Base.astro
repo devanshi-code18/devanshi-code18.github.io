@@ -126,7 +126,8 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
         if (location.pathname !== '/') return;
         // Arriving at a section link (/#work, or an old /work/ address): the grid and career line size
         // themselves after the first paint, so land on the section again once the page has loaded.
-        const land = () => { const t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView({ behavior: 'instant', block: 'start' }); };
+        let after = () => {};
+        const land = () => { const t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) { t.scrollIntoView({ behavior: 'instant', block: 'start' }); requestAnimationFrame(() => after()); } };
         if (location.hash) {
           // keep landing while figures above finish sizing (2.5 s), unless the reader scrolls first
           let stop = false; const quit = () => { stop = true; };
@@ -173,6 +174,9 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
         let q = 0;
         addEventListener('scroll', () => { if (!q) q = requestAnimationFrame(() => { q = 0; spy(); }); }, { passive: true });
         addEventListener('resize', () => { spy(); mark(); });
+        // a jump that lands without a scroll event (the browser's own jump to #section) still updates
+        ['load', 'pageshow', 'hashchange'].forEach((e) => addEventListener(e, () => requestAnimationFrame(spy)));
+        after = () => { spy(); document.dispatchEvent(new Event('scroll')); };
         spy();
         if (sn) { sn.classList.add('live'); requestAnimationFrame(() => requestAnimationFrame(() => sn.classList.add('glide'))); }
       })();

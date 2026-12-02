@@ -1,14 +1,19 @@
-// The Open source section: one tab per repository, then a numbered list where each
+// The Open source section: every repository, one after another, each a numbered list where each
 // contribution is its own item: its result in bold (with the number, where there is one),
 // then the context, then its pull requests. Numbers are quoted from the pull request
 // descriptions. Merged items are listed first. A pull request not listed here still shows,
-// by its title, at the end of its tab.
+// by its title, at the end of its repository.
 const V = 'vllm-project/vllm', FA = 'Dao-AILab/flash-attention', VFA = 'vllm-project/flash-attention';
 const HUM = 'vllm-project/humming', AO = 'pytorch/ao', PE = 'vllm-project/perf-eval', FI = 'flashinfer-ai/flashinfer';
 
 export const OSS_REPOS = [
   {
     repo: V, also: [PE], about: 'LLM inference and serving engine.',
+    rfcs: [
+      { n: 70917, title: 'Per-request reproducible inference' },
+      { n: 70410, title: 'Cross-model KV translation (speculative encoding)' },
+      { n: 70424, title: 'The served model writes its own KV cache from per-layer inputs' },
+    ],
     items: [
       { title: 'GSM8K 0.000 → 0.858', prs: [[V, 69002]], text: 'for torchao AWQ checkpoints like Qwen3-8B, which also load at TP=2 now.' },
       { title: 'First-request TTFT measured right', prs: [[V, 66701]], text: 'in vllm bench serve: warmups had made it a prefix-cache hit (67–81 ms instead of ~340 ms).' },
@@ -35,12 +40,18 @@ export const OSS_REPOS = [
       { title: '1.12–3.68× faster windowed decode kernels', prs: [[VFA, 226]], text: 'in vLLM’s FlashAttention 2 on A100, by packing GQA heads.' },
       { title: '1.27× faster FlashAttention 3 windowed decode', prs: [[VFA, 229]], text: 'on H100 at head dim 64 (median of 492 kernel shapes).' },
       { title: '1.06–1.26× faster Qwen3-8B decode', prs: [[VFA, 225]], text: 'at batch 28–36, by splitting when the last wave is mostly empty.' },
+      { title: 'FlashAttention 3 decode bits match prefill at head dim 64', prs: [[VFA, 231]], text: ': on H100 at gpt-oss’s shape, 3,113 of 4,928 decode rows had differed.' },
     ],
   },
   {
     repo: FI, about: 'Kernel library for LLM serving.',
     items: [
       { title: 'No NaN output from batch-invariant sliding-window attention', prs: [[FI, 10228]], text: ': a NaN in a cache page before the window no longer leaks in (non-finite outputs 113 → 0 of 134 KV lengths in prefill, 114 → 0 in decode).' },
+      { title: 'No NaN output under key ranges and custom masks', prs: [[FI, 10273]], text: ': a NaN page before the first visible key had made 105 of 309 tokens non-finite on B200.' },
+      { title: 'Batch-invariant kernels compile again under CuTe DSL 4.9', prs: [[FI, 10279]], text: ', which reached PyPI today and broke fresh installs.' },
+      { title: 'Pre-quantized FP8 and FP4 experts load as stored', prs: [[FI, 10266]], text: 'into the batch-invariant MoE backends, with one copy of the experts.' },
+      { title: 'Misaligned MXFP8 × MXFP4 weights refused instead of faulting', prs: [[FI, 10280]], text: 'on B200, where they had left a sticky CUDA error.' },
+      { title: 'NaN-page tests at pages of 1–4 keys', prs: [[FI, 10264]], text: 'and on the gather decode path: all 11 fail when the bound is dropped.' },
     ],
   },
   {
