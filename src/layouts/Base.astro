@@ -2,7 +2,6 @@
 import '../styles/global.css';
 import { SITE } from '../site.js';
 import TabIcon from '../components/TabIcon.astro';
-import ChainMachine from '../components/ChainMachine.astro';
 import { getAllPRs } from '../lib/oss.js';
 import { getWriting } from '../lib/writing.js';
 
@@ -112,7 +111,6 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
       <div class="col">
         <main class="wrap" id="main">
           <slot />
-          {onHome && <ChainMachine />}
         </main>
         <footer class="site-footer">
           <div class="wrap">
