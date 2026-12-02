@@ -3,7 +3,8 @@
 // near the pointer get "quantized" (2-bit: four drawn states) from open pen squares into
 // solid ink blobs, then relax back as hollow rings, leaving a small trail. A ghost
 // pointer wanders when nobody is touching it. A tap sends an ink ripple across the grid;
-// press and drag to draw marks that stay solid for a few seconds. Black ink only, no words.
+// press and drag to draw marks that stay solid for a few seconds. On load the grid inks itself
+// in, cell by cell. Idle weights are drawn in a pale ink so the quantized ones stand out. No words.
 // If scripts don't run, a still picture of the grid shows instead (CSS background).
 ---
 <div class="ink-grid" aria-hidden="true">
@@ -17,10 +18,12 @@
   if (g) {
     const P = {
       cell: 28, cellPhone: 24, half: 0.3, lw: 1.4, lwVar: 0.15, wob: 1.1, rot: 3, sizeVar: 0.06,
-      over: 1.6, bow: 0.6, radMin: 70, radMax: 130, radK: 0.13, attack: 0.012, relax: 0.00055,
+      over: 1.6, bow: 0.6, radMin: 80, radMax: 150, radK: 0.15, attack: 0.02, relax: 0.0004,
       boilMs: 160, boilN: 3, levels: 3, fillAt: 0.5, stick: 0.03, idleMs: 2500, mineRelax: 0.5,
       rippleSpeed: 0.36, rippleBand: 0.9, paintR: 0.8, paintMs: 6000,
+      idle: '#a8a8a8', ring: '#555', ink: '#111', introStep: 18,
     };
+    let introT0 = 0;
     const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     let W = 0, H = 0, o = 28, cols = 0, rows = 0, x0 = 0, y0 = 0, inset = 0, boil = 1;
     let d = new Float32Array(0), dir = new Int8Array(0), hold = new Float64Array(0), mine = new Uint8Array(0), rip = new Float32Array(0);
@@ -80,10 +83,13 @@
     function draw() {
       if (!cols) return;
       g.clearRect(0, 0, W, H);
-      g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = '#111'; g.fillStyle = '#111';
+      g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = P.ink; g.fillStyle = P.ink;
       const e = o * P.half, now = performance.now();
+      // on load the grid inks itself in, a diagonal wave from the top left
+      const intro = reduced || !introT0 ? Infinity : now - introT0;
       for (let rr = 0; rr < rows; rr++) for (let cc = 0; cc < cols; cc++) {
         const i = rr * cols + cc;
+        if (intro < (cc + rr * 0.8) * P.introStep) continue;
         const cx = x0 + cc * o + h(i, 1) * 0.9, cy = y0 + rr * o + h(i, 2) * 0.9;
         g.lineWidth = P.lw + hs(i, 90) * 2 * P.lwVar;
         const ee = e * (1 + hs(i, 91) * 2 * P.sizeVar);
@@ -99,7 +105,7 @@
           });
           g.beginPath();
           for (let s = 0; s < 4; s++) strokeSeg(C[s][0], C[s][1], C[(s + 1) % 4][0], C[(s + 1) % 4][1], i, s);
-          g.stroke();
+          g.strokeStyle = P.idle; g.stroke(); g.strokeStyle = P.ink;
           continue;
         }
         const t = ee * (mine[i] === 2 && hold[i] > now ? 0.82 : 1 - 0.45 * q); // painted marks draw as full blobs
@@ -108,10 +114,11 @@
         for (let k = 1; k < pts.length; k++) g.lineTo(pts[k][0], pts[k][1]);
         g.closePath();
         const relaxing = !fromRip && dir[i] < 0 && hold[i] < now;
-        if (relaxing || q < P.fillAt) { g.stroke(); continue; } // hollow rings: the trail
+        if (relaxing || q < P.fillAt) { g.strokeStyle = P.ring; g.stroke(); g.strokeStyle = P.ink; continue; } // hollow rings: the trail
         g.fill(); g.stroke();
       }
       // Hand-drawn matrix brackets, so the grid reads as a matrix of weights.
+      if (intro < (cols + rows * 0.8) * P.introStep) return;
       const L = x0 - o / 2 - inset * 0.55, R = x0 + (cols - 0.5) * o + inset * 0.55;
       const T = y0 - o / 2 + 2, B = y0 + (rows - 0.5) * o - 2, s = Math.min(10, inset * 0.6);
       const j = (k) => h(999, k) * P.wob;
@@ -141,6 +148,7 @@
 
     function step(dt) {
       const now = performance.now();
+      if (introT0 && now - introT0 < (cols + rows * 0.8) * P.introStep + 300 && now - ptr.last > 1000) return;
       let tx = ptr.x, ty = ptr.y;
       const ghost = now - ptr.last > P.idleMs;
       if (ghost && !wasGhost) ph = pickPhase();
@@ -250,7 +258,7 @@
       draw();
       requestAnimationFrame(frame);
     }
-    function start() { if (running || reduced) return; running = true; last = 0; requestAnimationFrame(frame); }
+    function start() { if (running || reduced) return; running = true; last = 0; if (!introT0) introT0 = performance.now(); requestAnimationFrame(frame); }
     function stop() { running = false; }
     const refresh = () => { if (layout()) draw(); };
 
