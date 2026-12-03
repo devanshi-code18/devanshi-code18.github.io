@@ -1,6 +1,7 @@
 ---
 import { getAllPRs, repoName, repoLogo, allMergedUrl } from '../../lib/oss.js';
 import { OSS_REPOS } from '../../oss-list.js';
+import { SITE } from '../../site.js';
 
 // Open source: every repository, one after another, nothing hidden. A row of repository links on
 // top jumps to each one (and marks the one being read). Each contribution is its own numbered item.
@@ -31,7 +32,7 @@ const label = (r, n, home) => (r === home ? `#${n}` : `${repoName(r) === 'FlashA
 <section class="sec" id="open-source">
   <div class="sec-head">
     <h2 class="page-title">Open source</h2>
-    <a class="sec-more" href={allMergedUrl()}>All pull requests →</a>
+    <span class="sec-more"><a href={SITE.mergedPRs}>Merged pull requests →</a><a href={allMergedUrl()}>All pull requests →</a></span>
   </div>
   <p class="oss-sum">{total} pull requests{rfcs > 0 && <> and {rfcs} RFCs</>} across {listNames}.</p>
   <nav class="oss-jump" aria-label="Repositories">

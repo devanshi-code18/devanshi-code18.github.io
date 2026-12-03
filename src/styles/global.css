@@ -718,3 +718,6 @@ mark.hl { color: var(--text); background: url("data:image/svg+xml,%3Csvg xmlns='
 .hack-group { scroll-margin-top: 2rem; }
 @media (max-width: 63.99rem) { .hack-group { scroll-margin-top: 4.75rem; } }
 @media (max-width: 40rem) { .hack-group { scroll-margin-top: 1rem; } }
+
+.sec-more { display: inline-flex; flex-wrap: wrap; gap: .2rem 1.25rem; }
+.sec-more a { color: var(--muted); }
