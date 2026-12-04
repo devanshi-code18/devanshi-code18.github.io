@@ -740,6 +740,18 @@ mark.hl { color: var(--text); background: url("data:image/svg+xml,%3Csvg xmlns='
 /* section titles: the number fades in, then the inked underline draws from the left */
 .figs-js .sec .page-title::after { transform: scaleX(0); transform-origin: left center; transition: transform .7s cubic-bezier(.65, 0, .25, 1) .18s; }
 .figs-js .sec .page-title.ul::after { transform: none; }
-/* sidebar links nudge toward the content on hover */
-@media (min-width: 64rem) { .side-nav > a, .side-repos a { transition: color .15s, transform .2s ease; } .side-nav > a:hover, .side-repos a:hover { transform: translateX(2px); } }
 @media print { .rv { opacity: 1 !important; transform: none !important; } .hero h1, .hero > p { animation: none !important; } }
+
+/* hover, everywhere: a rough ink swipe fills in behind the link from the left and the text
+   reverses to white; it rubs back out as the pointer leaves. Pointer devices only. */
+@media (hover: hover) {
+  :is(main, .side, .site-footer) a:not(.skip):not(:has(img, svg, canvas)) {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath fill='%23111' d='M2.5 4.2C18 2.4 41 3.6 63 2.6S93 2.4 98.2 4.6L99.4 9.8 98.6 15.6C79 17.8 53 16.2 31 17.4S6 16.8 1.6 15.4L.6 9.6Z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: left center; background-size: 0% 100%;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: .08em .2em; margin: 0 -.2em; border-radius: 1px;
+    transition: background-size .3s cubic-bezier(.65, 0, .25, 1), color .16s ease .06s, text-decoration-color .1s;
+  }
+  :is(main, .side, .site-footer) a:not(.skip):not(:has(img, svg, canvas)):is(:hover, :focus-visible) {
+    background-size: 100% 100%; color: #fff; text-decoration-color: transparent; outline: none;
+  }
+  :is(main, .side, .site-footer) a:not(.skip):not(:has(img, svg, canvas)):is(:hover, :focus-visible) * { color: #fff; }
+}
