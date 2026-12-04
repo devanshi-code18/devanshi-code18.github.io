@@ -46,6 +46,34 @@
     // camera height: smoothed terrain under the next stretch of path, so it glides instead of bumping
     const camZ = (p) => { let s = 0, n = 0; for (let k = -3; k <= 3; k++) { const q = at(p + k * 0.005); s += h(q[0], q[1], 0); n++; } const q = at(p); return Math.max(s / n, h(q[0], q[1], 0)); };
 
+    // the route in the sidebar (laptops): an elevation line of the whole journey and a dot where you are;
+    // click it to fly to that point
+    const AW = 150, AH = 38, AN = 90;
+    let altDot = null, altY = null, altBox = null;
+    const sideLinks = document.querySelector('.side .side-links');
+    if (sideLinks) {
+      near = feats;
+      const hs = []; for (let i = 0; i <= AN; i++) { const q = at(i / AN); hs.push(h(q[0], q[1], 0)); }
+      const lo = Math.min(...hs), hi = Math.max(...hs);
+      altY = (p) => { const f = clamp(p, 0, 1) * AN, i = Math.min(AN - 1, Math.floor(f)), r = f - i, v = hs[i] + (hs[i + 1] - hs[i]) * r; return 4 + (1 - (v - lo) / (hi - lo || 1)) * (AH - 8); };
+      const d = hs.map((v, i) => `${i ? 'L' : 'M'}${((i / AN) * AW).toFixed(1)} ${altY(i / AN).toFixed(1)}`).join('');
+      altBox = document.createElement('div'); altBox.className = 'alt';
+      altBox.innerHTML = `<svg viewBox="0 0 ${AW} ${AH}" width="${AW}" height="${AH}" aria-hidden="true"><path class="alt-line" d="${d}"/><circle class="alt-dot" r="3.2" cx="0" cy="${altY(0).toFixed(1)}"/></svg><span class="alt-hint">← → to look around</span>`;
+      sideLinks.parentNode.insertBefore(altBox, sideLinks);
+      altDot = altBox.querySelector('.alt-dot');
+      altBox.querySelector('svg').addEventListener('click', (e) => { const r = e.currentTarget.getBoundingClientRect(), max = document.documentElement.scrollHeight - innerHeight; scrollTo({ top: clamp((e.clientX - r.left) / r.width, 0, 1) * max, behavior: 'smooth' }); });
+    }
+    // ← → (or A / D) turn your head across the landscape; it eases back to the path after a while
+    let look = 0, lookS = 0, lastKey = -1e9;
+    addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const tg = e.target; if (tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))) return;
+      const k = e.key === 'ArrowLeft' || e.key === 'a' ? -1 : e.key === 'ArrowRight' || e.key === 'd' ? 1 : 0;
+      if (!k) return;
+      look = clamp(look + k * 0.42, -2.4, 2.4); lastKey = performance.now();
+      if (altBox) altBox.classList.add('used');
+      if (still.matches) { lookS = look; draw(performance.now()); }
+    });
     let W = 0, H = 0;
     const size = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -71,7 +99,10 @@
       const fwd = moving ? 0.12 * Math.sin(t * 0.35) : 0;
       const cx = px + Math.sin(th0) * fwd, cy = py + Math.cos(th0) * fwd;
       const cz = camZ(p) + 1.05 + arrive * 1.2;
-      const th = th0 + Math.PI * 0.92 * arrive + mxS * 0.28 + (moving ? 0.04 * Math.sin(t * 0.21) : 0);
+      if (now - lastKey > 4500) look *= 0.985;
+      if (moving) lookS += (look - lookS) * 0.09;
+      const th = th0 + Math.PI * 0.92 * arrive + lookS + mxS * 0.28 + (moving ? 0.04 * Math.sin(t * 0.21) : 0);
+      if (altDot) { altDot.setAttribute('cx', (p * AW).toFixed(1)); altDot.setAttribute('cy', altY(p).toFixed(1)); }
       const pt = 0.26 + (W < 700 ? 0.06 : 0) + arrive * 0.2 - myS * 0.08;   // looking down at the ground; the horizon sits above the screen
       const ct = Math.cos(th), st = Math.sin(th), cp = Math.cos(pt), sp = Math.sin(pt);
       const F = Math.max(W, H) * 0.6, ox = W * (W >= 1024 ? 0.58 : 0.5), oy = H * 0.56;

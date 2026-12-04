@@ -27,6 +27,23 @@ const names = blocks.map((b) => b.name);
 const listNames = names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
 // keep numbers with their units, model names (Qwen3-8B) and ranges (1.12–3.68×) on one line
 const nb = (t) => t.replace(/(\d) (ms|s|µs)\b/g, '$1\u00a0$2').replace(/(?<=\d)-|-(?=\d)/g, '\u2011').replace(/(\d)–(\d)/g, '$1\u2060–\u2060$2');
+// before/after of a result, read from its title (or its text): drawn as two small ink bars on hover
+const num = (s) => parseFloat(String(s).replace(/,/g, ''));
+const impact = (it) => {
+  const T = it.title, X = it.text || '';
+  let m;
+  if ((m = T.match(/(\d+(?:\.\d+)?)(?:\s*–\s*(\d+(?:\.\d+)?))?×\s*faster/i))) { const b = m[2] || m[1]; return { a: 1, b: num(b), la: '1×', lb: `${b}×` }; }
+  if ((m = T.match(/(\d+)(?:–(\d+))?%\s*more/))) { const p = num(m[2] || m[1]); return { a: 1, b: 1 + p / 100, la: '1×', lb: `${(1 + p / 100).toFixed(2)}×` }; }
+  const arrow = /(\d+(?:\.\d+)?)\s*(%|\/\d+)?\s*→\s*(?:at most\s*)?(\d+(?:\.\d+)?)\s*(ms|%|\/\d+)?/;
+  if ((m = T.match(arrow) || X.match(arrow))) {
+    const ua = m[2] || (m[4] === '%' ? '%' : ''), ub = m[4] ? (m[4] === 'ms' ? ' ms' : m[4]) : (m[2] || '');
+    return { a: num(m[1]), b: num(m[3]), la: m[1] + ua, lb: m[3] + ub };
+  }
+  if ((m = T.match(/(\d+(?:\.\d+)?)%[^.]*?instead of\s*(\d+(?:\.\d+)?)%/))) return { a: num(m[2]), b: num(m[1]), la: `${m[2]}%`, lb: `${m[1]}%` };
+  if ((m = T.match(/(\d+)\D[^.]*?up from\s*(\d+)/))) return { a: num(m[2]), b: num(m[1]), la: m[2], lb: m[1] };
+  return null;
+};
+const bars = (it) => { const x = impact(it); if (!x) return null; const mx = Math.max(x.a, x.b) || 1; return { ...x, wa: Math.max(3, (x.a / mx) * 100).toFixed(1), wb: Math.max(3, (x.b / mx) * 100).toFixed(1) }; };
 const label = (r, n, home) => (r === home ? `#${n}` : `${repoName(r) === 'FlashAttention (vLLM)' ? 'vLLM fork' : repoName(r)} #${n}`);
 ---
 <section class="sec" id="open-source">
@@ -54,6 +71,7 @@ const label = (r, n, home) => (r === home ? `#${n}` : `${repoName(r) === 'FlashA
         {b.items.map((it, n) => (
           <li>
             <span class="k">{String(n + 1).padStart(2, '0')}</span>
+            {bars(it) && (() => { const x = bars(it); return <span class="imp" aria-hidden="true"><span class="r"><i>{x.la}</i><b style={`--w:${x.wa}%`}></b></span><span class="r"><i>{x.lb}</i><b class="now" style={`--w:${x.wb}%`}></b></span></span>; })()}
             <p><strong>{it.title}</strong>{it.text && <>{/^[:;,.]/.test(it.text) ? '' : ' '}{nb(it.text)}</>} <span class="refs">{it.prs.map(([r, x], j) => <>{j > 0 && ', '}<a href={`https://github.com/${r}/pull/${x}`}>{label(r, x, b.repo)}</a></>)}</span></p>
           </li>
         ))}

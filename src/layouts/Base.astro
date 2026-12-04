@@ -55,7 +55,7 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="alternate" type="application/rss+xml" title={SITE.name} href="/rss.xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#0f0f0f" />
     <meta property="og:type" content={type} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
@@ -72,6 +72,10 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
     <meta name="author" content={SITE.name} />
     <script is:inline>
       try {
+        // dark ink by default; the ink button switches to light (remembered on this browser; ?ink=day or ?ink=night also work)
+        let ink = new URLSearchParams(location.search).get('ink');
+        try { ink = ink || localStorage.getItem('ink'); } catch (e) {}
+        if (ink !== 'day') document.documentElement.classList.add('night');
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
           document.documentElement.classList.add('figs-js');
           // the ink intro: home page, first visit in a session, not when arriving at a section
@@ -94,6 +98,9 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
         </nav>
       </div>
     </header>
+    <button class="ink-toggle" type="button" aria-label="Switch to light ink" aria-pressed="true" title="Switch ink">
+      <svg viewBox="0 0 28 28" aria-hidden="true"><g class="it-disc"><path class="it-half" d="M14 4.9C19.4 4.7 23.2 8.6 23.1 14 23 19.3 19.2 23.1 14 23.2Z"/><path class="it-ring" d="M22.7 17.7L21.8 19.3L20.7 20.8L19.1 21.8L17.5 22.6L15.7 22.8L13.9 23.5L12.2 22.8L10.3 22.7L9.0 21.4L7.6 20.3L6.1 19.2L5.7 17.4L4.8 15.8L5.1 13.9L5.1 12.2L5.3 10.3L6.5 8.9L7.5 7.4L8.9 6.3L10.5 5.5L12.3 5.2L14.1 5.1L15.8 5.1L17.6 5.4L19.0 6.6L20.5 7.6L21.8 8.9L22.2 10.7L23.3 12.2L22.9 14.1L22.9 15.8L22.7 17.7L21.4 19.0"/><path class="it-mid" d="M14 5.4C14.6 10 13.5 17 14.1 22.8"/></g><path class="it-zip" d="M2.2 6.4L4.6 7.6M1.6 10.6L3.9 11.1"/></svg>
+    </button>
     <div class="app">
       <aside class="side" aria-label="Sections">
         <a class="brand" href="/" data-sec="top"><svg class="brand-mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M10.4 2.6C14.6 2.4 17.6 5.3 17.4 9.6 17.2 14 14.2 17.5 9.8 17.4 5.6 17.3 2.5 14.4 2.7 10 2.9 5.8 6.1 2.8 10.4 2.6Z" /></svg>Home</a>
@@ -237,6 +244,25 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
           if (!title) return;
           title.classList.remove('ul'); void title.offsetWidth;
           setTimeout(() => title.classList.add('ul'), 420);
+        });
+      })();
+    </script>
+    <script is:inline>
+      (() => {
+        // the ink button: flips the page between dark and light ink; the new ink spreads out from it
+        const H = document.documentElement, b = document.querySelector('.ink-toggle');
+        if (!b) return;
+        const meta = document.querySelector('meta[name="theme-color"]');
+        const sync = () => { const dark = H.classList.contains('night'); b.setAttribute('aria-pressed', String(dark)); b.setAttribute('aria-label', dark ? 'Switch to light ink' : 'Switch to dark ink'); if (meta) meta.setAttribute('content', dark ? '#0f0f0f' : '#ffffff'); };
+        const flip = () => { const dark = !H.classList.contains('night'); H.classList.toggle('night', dark); try { localStorage.setItem('ink', dark ? 'night' : 'day'); } catch (e) {} sync(); };
+        sync();
+        b.addEventListener('click', () => {
+          b.classList.remove('spin'); void b.offsetWidth; b.classList.add('spin');
+          if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) { flip(); return; }
+          const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+          const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+          const vt = document.startViewTransition(flip);
+          vt.ready.then(() => H.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] }, { duration: 700, easing: 'cubic-bezier(.65, 0, .25, 1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
         });
       })();
     </script>

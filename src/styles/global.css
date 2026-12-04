@@ -746,12 +746,65 @@ mark.hl { color: var(--text); background: url("data:image/svg+xml,%3Csvg xmlns='
    reverses to white; it rubs back out as the pointer leaves. Pointer devices only. */
 @media (hover: hover) {
   :is(main, .side, .site-footer) a:not(.skip):not(:has(img, svg, canvas)) {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath fill='%23111' d='M2.5 4.2C18 2.4 41 3.6 63 2.6S93 2.4 98.2 4.6L99.4 9.8 98.6 15.6C79 17.8 53 16.2 31 17.4S6 16.8 1.6 15.4L.6 9.6Z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: left center; background-size: 0% 100%;
-    -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: .08em .2em; margin: 0 -.2em; border-radius: 1px;
+    background-image: var(--swipe); background-repeat: no-repeat; background-position: left center; background-size: 0% 100%;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone; border-radius: 1px;
     transition: background-size .3s cubic-bezier(.65, 0, .25, 1), color .16s ease .06s, text-decoration-color .1s;
   }
+  /* inline links get a little room around the text; sidebar links keep their indent and ink only the words */
+  :is(main, .site-footer) a:not(.skip):not(:has(img, svg, canvas)) { padding: .08em .2em; margin: 0 -.2em; }
+  .side a:not(:has(img, svg, canvas)) { background-origin: content-box; background-clip: content-box; align-self: flex-start; }
   :is(main, .side, .site-footer) a:not(.skip):not(:has(img, svg, canvas)):is(:hover, :focus-visible) {
-    background-size: 100% 100%; color: #fff; text-decoration-color: transparent; outline: none;
+    background-size: 100% 100%; color: var(--bg); text-decoration-color: transparent; outline: none;
   }
-  :is(main, .side, .site-footer) a:not(.skip):not(:has(img, svg, canvas)):is(:hover, :focus-visible) * { color: #fff; }
+  :is(main, .side, .site-footer) a:not(.skip):not(:has(img, svg, canvas)):is(:hover, :focus-visible) * { color: var(--bg); }
 }
+
+:root { --swipe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath fill='%23111' d='M2.5 4.2C18 2.4 41 3.6 63 2.6S93 2.4 98.2 4.6L99.4 9.8 98.6 15.6C79 17.8 53 16.2 31 17.4S6 16.8 1.6 15.4L.6 9.6Z'/%3E%3C/svg%3E"); }
+
+/* the route in the sidebar */
+.alt { margin: 1.4rem 0 .4rem 1rem; }
+.alt svg { display: block; overflow: visible; cursor: pointer; }
+.alt-line { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-linejoin: round; stroke-linecap: round; opacity: .75; }
+.alt-dot { fill: var(--text); }
+.alt-hint { display: block; margin-top: .5rem; font: .68rem/1.2 var(--mono); color: var(--faint); letter-spacing: .02em; transition: opacity .5s; }
+.alt.used .alt-hint { opacity: .4; }
+@media (max-width: 63.99rem) { .alt { display: none; } }
+
+/* impact on hover: before (outlined) and after (inked) as two small bars beside the result */
+.contribs li { position: relative; }
+.imp { display: none; }
+@media (hover: hover) and (min-width: 64rem) {
+  .imp { display: grid; gap: .34rem; position: absolute; right: 0; top: .62rem; width: 6.8rem; pointer-events: none; opacity: 0; transition: opacity .2s ease; }
+  .imp .r { display: grid; grid-template-columns: 2.9rem 1fr; align-items: center; gap: .35rem; }
+  .imp i { font: .66rem/1 var(--mono); font-style: normal; color: var(--muted); text-align: right; white-space: nowrap; }
+  .imp b { display: block; height: 7px; width: 0; border: 1.3px solid var(--text); border-radius: 2px; transition: width .55s cubic-bezier(.65, 0, .25, 1); }
+  .imp b.now { border-color: transparent; background: var(--swipe) center / 100% 100% no-repeat; transition-delay: .14s; }
+  .contribs li:hover .imp { opacity: 1; }
+  .contribs li:hover .imp b { width: var(--w); }
+  .contribs li:hover .imp .r:last-child i { color: var(--text); }
+}
+
+/* night ink: light ink on black after dark (the reader's own clock) */
+html.night { --bg: #0f0f0f; --text: #ececec; --muted: #a8a8a8; --faint: #8e8e8e; --line: #2a2a2a; --accent: #ececec; --code-bg: #1a1a1a; --swipe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath fill='%23ececec' d='M2.5 4.2C18 2.4 41 3.6 63 2.6S93 2.4 98.2 4.6L99.4 9.8 98.6 15.6C79 17.8 53 16.2 31 17.4S6 16.8 1.6 15.4L.6 9.6Z'/%3E%3C/svg%3E"); color-scheme: dark; }
+html.night :is(img, .ink-grid, canvas.landscape, .fig, .figr, .side-mark) { filter: invert(1); }
+html.night .sec .page-title::after, html.night .oss-jump a[aria-current]::after { filter: invert(1); }
+
+/* the ink button: a hand-inked disc, half filled; it spins half a turn and the new ink spreads from it */
+.ink-toggle { position: fixed; top: 1.05rem; right: 1.15rem; z-index: 60; width: 2.4rem; height: 2.4rem; padding: .2rem; border: 0; background: none; color: var(--text); cursor: pointer; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
+.ink-toggle svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.ink-toggle path { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.ink-toggle .it-half { fill: currentColor; stroke: none; }
+.ink-toggle .it-mid { stroke-width: 1.3; }
+.ink-toggle .it-disc { transform-origin: 14px 14px; transform-box: view-box; transition: transform .5s cubic-bezier(.3, 1.5, .5, 1); }
+html:not(.night) .ink-toggle .it-disc { transform: rotate(180deg); }
+.ink-toggle .it-zip { opacity: 0; transform: translateX(3px); transition: opacity .2s, transform .25s; stroke-width: 1.4; }
+.ink-toggle:hover .it-zip, .ink-toggle:focus-visible .it-zip { opacity: 1; transform: none; }
+.ink-toggle:hover .it-disc { transform: rotate(-14deg); }
+html:not(.night) .ink-toggle:hover .it-disc { transform: rotate(166deg); }
+.ink-toggle.spin .it-zip { opacity: 1; }
+.ink-toggle:focus-visible { outline: 1.5px dashed currentColor; outline-offset: 2px; }
+/* phones and tablets: it sits at the top of the page and scrolls away with it */
+@media (max-width: 63.99rem) { .ink-toggle { position: absolute; top: .9rem; right: .9rem; } }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { z-index: 2; }
+@media print { .ink-toggle { display: none; } }
