@@ -17,9 +17,9 @@
   const g = cv && cv.getContext ? cv.getContext('2d') : null;
   if (g) {
     const P = {
-      cell: 28, cellPhone: 24, half: 0.3, lw: 1.4, lwVar: 0.15, wob: 1.1, rot: 3, sizeVar: 0.06,
-      over: 1.6, bow: 0.6, radMin: 80, radMax: 150, radK: 0.15, attack: 0.02, relax: 0.0004,
-      boilMs: 160, boilN: 3, levels: 3, fillAt: 0.5, stick: 0.03, idleMs: 2500, mineRelax: 0.5,
+      cell: 28, cellPhone: 24, half: 0.3, lw: 1.4, lwVar: 0.15, wob: 0.75, rot: 3, sizeVar: 0.06,
+      over: 1.6, bow: 0.6, radMin: 80, radMax: 150, radK: 0.15, attack: 0.016, relax: 0.00026,
+      boilMs: 600, boilN: 3, levels: 3, fillAt: 0.5, stick: 0.03, idleMs: 2500, mineRelax: 0.5,
       rippleSpeed: 0.36, rippleBand: 0.9, paintR: 0.8, paintMs: 6000,
       idle: '#a8a8a8', ring: '#555', ink: '#111', introStep: 18,
     };
@@ -94,7 +94,8 @@
         g.lineWidth = P.lw + hs(i, 90) * 2 * P.lwVar;
         const ee = e * (1 + hs(i, 91) * 2 * P.sizeVar);
         const rotA = (hs(i, 92) * 2 * P.rot * Math.PI) / 180;
-        const fromRip = rip[i] > d[i];
+        const fromRip = rip[i] > d[i], vis = Math.max(d[i], rip[i]);
+        g.globalAlpha = 0.36 + 0.64 * Math.min(1, vis * 1.5);
         const q = Math.round(Math.max(d[i], rip[i]) * P.levels) / P.levels; // 2-bit: four drawn states
         if (q <= 0) {
           const ca = Math.cos(rotA), sa = Math.sin(rotA), w = P.wob;
@@ -105,7 +106,7 @@
           });
           g.beginPath();
           for (let s = 0; s < 4; s++) strokeSeg(C[s][0], C[s][1], C[(s + 1) % 4][0], C[(s + 1) % 4][1], i, s);
-          g.strokeStyle = P.idle; g.stroke(); g.strokeStyle = P.ink;
+          g.stroke();
           continue;
         }
         const t = ee * (mine[i] === 2 && hold[i] > now ? 0.82 : 1 - 0.45 * q); // painted marks draw as full blobs
@@ -113,10 +114,10 @@
         g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
         for (let k = 1; k < pts.length; k++) g.lineTo(pts[k][0], pts[k][1]);
         g.closePath();
-        const relaxing = !fromRip && dir[i] < 0 && hold[i] < now;
-        if (relaxing || q < P.fillAt) { g.strokeStyle = P.ring; g.stroke(); g.strokeStyle = P.ink; continue; } // hollow rings: the trail
+        if (q < P.fillAt) { g.stroke(); continue; } // light weights: rings
         g.fill(); g.stroke();
       }
+      g.globalAlpha = 1;
       // Hand-drawn matrix brackets, so the grid reads as a matrix of weights.
       if (intro < (cols + rows * 0.8) * P.introStep) return;
       const L = x0 - o / 2 - inset * 0.55, R = x0 + (cols - 0.5) * o + inset * 0.55;
@@ -160,22 +161,27 @@
       return best;
     }
 
+    // Lava: a few soft ink blobs drift very slowly, swell, merge and pull apart, like a lava lamp;
+    // the cursor is one more blob that oozes after you. Each weight eases toward how much ink is
+    // over it, so nothing snaps: it darkens and fades gradually.
+    const lava = [0, 1, 2].map((k) => ({ a: 0.031 + k * 0.011, b: 0.043 + k * 0.007, c: 0.027 + k * 0.013, p: k * 2.1 + Math.random() * 6 }));
+    let pbx = -1e4, pby = -1e4, pw = 0;
+    const smooth = (e0, e1, x) => { const u = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return u * u * (3 - 2 * u); };
     function step(dt) {
       const now = performance.now();
       if (introT0 && now - introT0 < (cols + rows * 0.8) * P.introStep + 300 && now - ptr.last > 1000) return;
-      let tx = ptr.x, ty = ptr.y;
-      const ghost = now - ptr.last > P.idleMs;
-      if (ghost && !wasGhost) ph = pickPhase();
-      wasGhost = ghost;
-      if (ghost) {
-        ph += dt * 3.5e-4;
-        tx = W * (0.5 + 0.42 * Math.sin(ph * 1.3)); ty = H * (0.5 + 0.38 * Math.sin(ph * 2.1 + 1.2));
-      }
-      // The ghost eases in from wherever the finger or cursor was; the real one is followed directly.
-      if (gx < -1e3) { gx = tx; gy = ty; }
-      const k = ghost ? Math.min(1, dt * 0.003) : 1;
-      gx += (tx - gx) * k; gy += (ty - gy) * k;
-      const R = Math.max(P.radMin, Math.min(P.radMax, W * P.radK));
+      const t = now / 1000, R0 = Math.max(P.radMin, Math.min(P.radMax, W * P.radK));
+      const blobs = lava.map((L, k) => [
+        W * (0.5 + 0.4 * Math.sin(t * L.a + L.p) * Math.cos(t * L.c * 0.7 + L.p * 0.5)),
+        H * (0.5 + 0.34 * Math.sin(t * L.b + L.p * 1.3)),
+        R0 * (0.78 + 0.3 * Math.sin(t * 0.09 + k * 2)), 1,
+      ]);
+      // the cursor's blob follows it slowly, and fades in while you move, out when you stop
+      const active = now - ptr.last < P.idleMs;
+      if (pbx < -1e3) { pbx = ptr.x; pby = ptr.y; }
+      pbx += (ptr.x - pbx) * Math.min(1, dt * 0.004); pby += (ptr.y - pby) * Math.min(1, dt * 0.004);
+      pw += ((active ? 1 : 0) - pw) * Math.min(1, dt * 0.0015);
+      if (pw > 0.01) blobs.push([pbx, pby, R0 * 0.85, pw]);
       // ripples: a ring of ink that spreads out from a tap, solid at its front with a short
       // trail of rings behind, fading as it grows. Drawn on top of the weights, not stored in them.
       const band = o * P.rippleBand, far = Math.hypot(W, H) * 0.75;
@@ -203,20 +209,15 @@
         }
         pen.px = bx; pen.py = by;
       }
+      const ease = Math.min(1, dt * 0.0022);
       for (let rr = 0; rr < rows; rr++) for (let cc = 0; cc < cols; cc++) {
-        const i = rr * cols + cc, dx = x0 + cc * o - gx, dy = y0 + rr * o - gy;
-        const tgt = Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) / R), cur = d[i];
-        if (tgt > cur) {
-          d[i] = cur + (tgt - cur) * Math.min(1, dt * P.attack); dir[i] = 1;
-          if (!ghost && mine[i] !== 2) mine[i] = 1; // marks the person made fade more slowly
-          if (cur < 0.9 && d[i] >= 0.9 && hs(i, 33) + 0.5 < P.stick) hold[i] = now + 2500 + (hs(i, 34) + 0.5) * 4000;
-        } else if (hold[i] > now) d[i] = Math.max(cur, 1);
-        else {
-          const nv = cur - Math.min(cur, dt * P.relax * (mine[i] ? P.mineRelax : 1));
-          if (nv < cur) dir[i] = -1;
-          if (nv <= 0) mine[i] = 0;
-          d[i] = nv;
-        }
+        const i = rr * cols + cc, cx = x0 + cc * o, cy = y0 + rr * o;
+        let f = 0;
+        for (const [bx, by, r, w] of blobs) { const dx = cx - bx, dy = cy - by, sg = r * 0.42; f += w * Math.exp(-(dx * dx + dy * dy) / (2 * sg * sg)); }
+        const tgt = smooth(0.18, 0.95, f);
+        if (hold[i] > now) { d[i] = 1; continue; }        // painted marks stay solid for a while
+        dir[i] = tgt >= d[i] ? 1 : -1; mine[i] = 0;
+        d[i] += (tgt - d[i]) * ease;
       }
     }
 
