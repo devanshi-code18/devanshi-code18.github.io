@@ -1,0 +1,102 @@
+---
+// Wind on the home page. Sheets peel off the reviewing stack and the breeze carries them: they
+// tumble and flutter, rise and dip with gusts, and drift across the page until they blow off it.
+// Little inked gust lines streak past now and then; scrolling fast stirs up a stronger gust.
+// The sheets live in the page (they scroll with it), behind the text and above the terrain.
+// Only runs while the stack is on screen; with reduced motion, nothing blows.
+---
+<svg class="wind" aria-hidden="true"></svg>
+
+<script>
+  const svg = document.querySelector('svg.wind');
+  const stack = document.querySelector('.fig-review-stack');
+  if (svg && stack && document.documentElement.classList.contains('figs-js') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.documentElement.classList.add('windy');
+    const NS = 'http://www.w3.org/2000/svg';
+    const rnd = (k) => { const n = Math.sin(k * 127.1 + 311.7) * 43758.5453; return n - Math.floor(n) - 0.5; };
+    const f = (n) => n.toFixed(1);
+    // a few hand-drawn sheets, centred on 0,0: a wobbly outline and scribbled lines of text
+    const sheetD = (k) => {
+      const w = 23 + rnd(k) * 3, h = 16 + rnd(k + 1) * 2, J = (i) => rnd(k * 17 + i) * 1.6;
+      const P = [[-w + J(1), -h + J(2)], [w + J(3), -h + J(4)], [w + J(5), h + J(6)], [-w + J(7), h + J(8)]];
+      const face = 'M' + P.map(([x, y]) => `${f(x)} ${f(y)}`).join('L') + 'Z';
+      let lines = '';
+      for (let i = 0; i < 3; i++) { const y = -h + 8 + i * 7, len = (i === 2 ? 0.5 : 0.85) * 2 * w - 12; let d = `M${f(-w + 7)} ${f(y)}`; for (let x = -w + 12; x < -w + 7 + len; x += 5) d += `L${f(x)} ${f(y + rnd(k * 31 + i * 7 + x) * 1.6)}`; lines += d; }
+      return { face, lines };
+    };
+    const KINDS = [1, 2, 3, 4].map(sheetD);
+    const sheets = [], streaks = [];
+    // the wind blows across the page, away from the side the stack sits on, so the sheets travel far
+    let dir = -1;
+    let onScreen = false, gust = 0, lastY = scrollY, lastSpawn = 0, run = false, raf = 0, last = 0, n = 0;
+    const t0 = performance.now();
+
+    // the breeze: mostly to the right and a little up, with slow gusts and a swirl that varies
+    // across the page; scrolling fast adds a gust
+    const wind = (x, y, t) => {
+      const g = 0.5 + 0.35 * Math.sin(t * 0.41) + 0.25 * Math.sin(t * 1.13 + 1.7) + gust;
+      return [dir * (34 + 62 * g + 22 * Math.sin(y * 0.011 + t * 0.8)), -14 + 30 * Math.sin(x * 0.009 + t * 1.1) - 14 * g];
+    };
+    const spawn = (now) => {
+      const r = stack.getBoundingClientRect();
+      dir = r.left + r.width / 2 > innerWidth / 2 ? -1 : 1;
+      const k = n++ % KINDS.length, s = KINDS[k];
+      const g = document.createElementNS(NS, 'g');
+      g.innerHTML = `<path class="wf" d="${s.face}"/><path d="${s.face}"/><path class="wt" d="${s.lines}"/>`;
+      svg.appendChild(g);
+      sheets.push({ g, x: r.left + r.width * (0.4 + Math.random() * 0.25), y: r.top + r.height * 0.3, vx: dir * (14 + Math.random() * 24), vy: -60 - Math.random() * 40, a: (Math.random() - 0.5) * 20, va: (Math.random() - 0.5) * 140, ph: Math.random() * 6, fs: 2.5 + Math.random() * 3, born: now, sc: 0.95 + Math.random() * 0.35 });
+    };
+    const streak = (x, y) => {
+      const p = document.createElementNS(NS, 'path'), len = 34 + Math.random() * 40, b = 4 + Math.random() * 5;
+      p.setAttribute('d', dir > 0 ? `M0 0Q${f(len * 0.5)} ${f(-b)} ${f(len)} 0q${f(6)} ${f(2)} ${f(4)} ${f(6)}` : `M0 0Q${f(-len * 0.5)} ${f(-b)} ${f(-len)} 0q${f(-6)} ${f(2)} ${f(-4)} ${f(6)}`);
+      p.setAttribute('class', 'ws');
+      svg.appendChild(p);
+      streaks.push({ p, x, y, born: performance.now(), life: 900 + Math.random() * 600 });
+    };
+    const step = (now) => {
+      const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+      const t = (now - t0) / 1000, dyS = scrollY - lastY; lastY = scrollY;
+      gust = Math.min(1.4, gust * 0.97 + Math.min(Math.abs(dyS), 120) * 0.004);
+      if (onScreen && now - lastSpawn > 1500 - Math.min(900, gust * 700) && sheets.length < 7) { lastSpawn = now; spawn(now); }
+      if (Math.random() < dt * (0.6 + gust * 2.5) && (sheets.length || onScreen)) streak(dir > 0 ? -60 + Math.random() * innerWidth * 0.5 : innerWidth * (0.5 + Math.random() * 0.5) + 60, 60 + Math.random() * (innerHeight - 120));
+      const W = innerWidth, H = innerHeight;
+      for (let i = sheets.length - 1; i >= 0; i--) {
+        const s = sheets[i];
+        s.y -= dyS;                                  // the sheets are in the page: they scroll with it
+        const [wx, wy] = wind(s.x, s.y, t), age = (now - s.born) / 1000;
+        const drag = age < 0.6 ? 1.2 : 2.2;          // just off the stack it still carries its own push
+        s.vx += (wx - s.vx) * drag * dt;
+        s.vy += ((wy - s.vy) * drag + 26 - Math.sin(s.ph) * 60) * dt;   // a little gravity; the flutter lifts it
+        s.ph += s.fs * dt; s.va += (Math.random() - 0.5) * 300 * dt - s.va * 0.6 * dt;
+        s.x += s.vx * dt; s.y += s.vy * dt; s.a += s.va * dt;
+        const flip = Math.cos(s.ph);                 // tumbling: the sheet turns edge-on and back
+        s.g.setAttribute('transform', `translate(${f(s.x)} ${f(s.y)}) rotate(${f(s.a)}) scale(${(s.sc).toFixed(2)} ${(s.sc * (0.25 + 0.75 * Math.abs(flip))).toFixed(2)})`);
+        const edge = dir > 0 ? W + 40 - s.x : s.x + 40;
+        s.g.style.opacity = String(Math.min(1, age * 4) * Math.min(1, Math.max(0, edge / 120)));
+        if (edge < 0 || s.y < -160 || s.y > H + 400 || age > 22) { s.g.remove(); sheets.splice(i, 1); }
+      }
+      for (let i = streaks.length - 1; i >= 0; i--) {
+        const s = streaks[i], u = (now - s.born) / s.life;
+        s.y -= dyS; s.x += dir * (140 + gust * 160) * dt;
+        s.p.setAttribute('transform', `translate(${f(s.x)} ${f(s.y)})`);
+        s.p.style.opacity = String(Math.max(0, Math.sin(Math.PI * Math.min(1, u))) * 0.55);
+        if (u >= 1) { s.p.remove(); streaks.splice(i, 1); }
+      }
+    };
+    const loop = (now) => { if (!run) return; step(now); if (!onScreen && !sheets.length && !streaks.length) { run = false; last = 0; return; } raf = requestAnimationFrame(loop); };
+    const start = () => { if (run) return; run = true; last = 0; lastY = scrollY; raf = requestAnimationFrame(loop); };
+    new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen && !document.hidden) start(); }, { rootMargin: '120px 0px' }).observe(stack);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { run = false; cancelAnimationFrame(raf); } else if (onScreen) start(); });
+  }
+</script>
+
+<style is:global>
+  svg.wind { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; overflow: visible; color: var(--text); }
+  svg.wind path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  svg.wind .wf { fill: var(--bg); stroke: none; }
+  svg.wind .wt { stroke-width: 1; opacity: .8; }
+  svg.wind .ws { stroke-width: 1.2; }
+  /* the wind carries the sheets now, so the figure's own looping flyers rest */
+  html.windy .fig-review-stack .fly { display: none; }
+  @media print { svg.wind { display: none; } }
+</style>

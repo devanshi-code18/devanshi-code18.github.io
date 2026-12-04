@@ -147,7 +147,7 @@ console.log(`review-pen.svg loop ${T.toFixed(2)}s, all marks by ${allDrawn.toFix
 // ---- FlashAttention logo: a lightning bolt outline + two spark ticks (like the vLLM mark) ---
 K = 900;
 const bolt = [[58, 10], [80, 10], [61, 46], [82, 46], [40, 103], [52, 61], [31, 61]];
-let logo = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 112" width="112" height="112"><rect width="112" height="112" fill="#fff"/><g fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">`;
+let logo = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 112" width="112" height="112"><g fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">`;
 for (let i = 0; i < bolt.length; i++) logo += `<path d="${line(...bolt[i], ...bolt[(i + 1) % bolt.length], { over: 1.4, bow: 0.9 })}"/>`;
 logo += `<path d="${line(17, 24, 25, 31, { over: 0.4, bow: 0.3 })}"/><path d="${line(12, 36, 20, 41, { over: 0.4, bow: 0.3 })}"/>`;
 logo += `</g></svg>\n`;
