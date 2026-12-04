@@ -110,7 +110,7 @@ export const SITE = {
   // sponsors: the two biggest (SVIC: its Leadership Council tier; Cal Hacks: first two "presented by";
   // LA AI: largest sponsor prize pools). teams: how many teams she judged (fill in when known).
   judge: [
-    { venue: 'Silicon Valley Innovation Challenge', what: 'San José State University, Nov⁠–⁠Dec 2026', href: 'https://www.sjsu.edu/svic/', sponsors: ['Cisco', 'AT&T'], teams: null },
+    { venue: 'Silicon Valley Innovation Challenge', what: 'San José State University, Dec 2026', href: 'https://www.sjsu.edu/svic/', sponsors: ['Cisco', 'AT&T'], teams: null },
     { venue: 'Cal Hacks 13.0', what: 'UC Berkeley, Oct 2026', href: 'https://www.calhacks.io/', sponsors: ['Anthropic', 'Amazon’s Annapurna Labs'], teams: null },
     { venue: 'LA AI Hackathon', what: 'UCLA, Oct 2026', href: 'https://la-ai-hackathon-2026.devpost.com/', sponsors: ['Cognition', 'Creao AI'], teams: null },
   ],
