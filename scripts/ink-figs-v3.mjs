@@ -70,4 +70,20 @@ writeFileSync(new URL('../src/figures/wins-cup.svg', import.meta.url), svg);
 `;
   writeFileSync(new URL('../src/figures/wins-blocks.svg', import.meta.url), out);
 }
+
+// ---- judging: a balance scale (Mischief.astro drops blocks on its pans and tips the beam) ---------
+{
+  K = 333;
+  const pan = (cx) => `M${cx - 22} 0Q${cx} 13 ${cx + 22} 0`;
+  const out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 6 172 140" aria-hidden="true" focusable="false" class="ink2 scale">
+<path d="${seg(86, 132, 86, 44, 0.6)}"/><path class="sh" d="M64 133L108 133L102 125L70 125Z"/><path d="${quad([[70, 125], [102, 125], [108, 133], [64, 133]])}"/>
+<path d="${seg(10, 134, 162, 134, 1)}"/>
+<g class="beam"><path d="${seg(36, 44, 136, 44, 0.5)}"/><circle class="ink" cx="86" cy="44" r="3.2"/></g>
+<g class="pan pl"><path class="thin" d="M36 44L16 78M36 44L56 78"/><path class="sh" d="M14 78Q36 92 58 78Z"/><path d="M13 78Q36 93 59 78"/><g class="load"></g></g>
+<g class="pan pr"><path class="thin" d="M136 44L116 78M136 44L156 78"/><path class="sh" d="M114 78Q136 92 158 78Z"/><path d="M113 78Q136 93 159 78"/><g class="load"></g></g>
+<path class="ink" d="M80 40L86 30L92 40Z"/>
+</svg>
+`;
+  writeFileSync(new URL('../src/figures/judge-scale.svg', import.meta.url), out);
+}
 console.log('ok');

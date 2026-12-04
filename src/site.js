@@ -116,7 +116,7 @@ export const SITE = {
   ],
   wins: [
     { name: 'Meta Global Hackathon', what: 'Judges’ Choice, 2026' },
-    { name: 'Base × Ohara Buildathon', what: 'Prize winner, 2025', summary: 'An RSVP and voting app on Base, built in under 2 hours with Ohara’s AI agents: stake USDC to commit, get it back on showing up.' },
+    { name: 'Base × Ohara Buildathon', what: 'Prize winner, 2025 · solo', summary: 'A web3 RSVP and voting app on Base, built in under 2 hours with Ohara’s AI agents: stake USDC to commit, get it back on showing up.' },
     { name: 'TreeHacks', what: '2nd prize, Liquid AI Edge AI track, 2025 · solo', href: 'https://devpost.com/software/optimized-convolution-kernels-for-edge-ai',
       summary: 'ExecuTorch convolution operators for phones that pick a direct or FFT kernel by filter size, for faster on‑device inference.' },
   ],

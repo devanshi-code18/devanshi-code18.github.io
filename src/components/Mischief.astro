@@ -132,83 +132,40 @@
       watch(blkFig, () => { if (!seenOnce) { seenOnce = true; setTimeout(play, 350); } }, null, { threshold: 0.6 });
       blkFig.classList.add('pokeable'); blkFig.addEventListener('click', play);
     }
-    const wrows = [...document.querySelectorAll('#hack-wins .rows > li')];
-    if (wrows.length) {
-      const medals = wrows.map((li, k) => {
-        const s = el('svg', 'medal', `<g class="sw"><path d="M6 0L10.5 15M18 0L13.5 15"/><path class="thin" d="M8 0L12 9.5L16 0"/><circle class="disc" cx="12" cy="22" r="7.4"/><path d="${wobbleRing(7.4, 400 + k * 9, 0, 6.5, 22)}" transform="translate(12 22)"/><path class="thin" d="${wobbleRing(4.2, 500 + k * 9, 0, 6.4, 16)}" transform="translate(12 22)"/></g>`);
-        s.setAttribute('viewBox', '0 0 24 32'); s.setAttribute('aria-hidden', 'true'); li.appendChild(s);
-        const m = { g: s.querySelector('.sw'), th: 0, w: 0, len: 1 + k * 0.18 };
-        li.addEventListener('pointerenter', () => { m.w += (k % 2 ? -1 : 1) * 4.5; run(tick); });
-        return m;
-      });
-      let on = false;
+    // ---- judging: a balance scale; blocks drop onto its pans one at a time and the beam tips,
+    // wobbles and settles as the weight shifts; then it clears and starts over -------------------------
+    const scale = document.querySelector('.fig-judge-scale');
+    if (scale) {
+      const beam = scale.querySelector('.beam'), pans = [scale.querySelector('.pl'), scale.querySelector('.pr')];
+      const loads = pans.map((p) => p.querySelector('.load'));
+      const PIV = [86, 44], ARM = 50;
+      const plan = [[0.6, 0], [1.5, 1], [2.4, 1], [3.5, 0], [4.4, 1]];   // when, which pan
+      let th = 0, w = 0, on = false, t0 = 0, mass = [0, 0], blocks = [];
+      const sq = (k) => { const h = 7 + rnd(k) * 1.5, J = (i) => rnd(k * 9 + i) * 1.2; return `M${f(-h + J(1))} ${f(-h + J(2))}L${f(h + J(3))} ${f(-h + J(4))}L${f(h + J(5))} ${f(h + J(6))}L${f(-h + J(7))} ${f(h + J(8))}Z`; };
       const tick = (t, dt) => {
-        let moving = false;
-        for (const m of medals) {
-          // a pendulum on its ribbon, pushed by the scroll's change
-          m.w += (-16 / m.len * Math.sin(m.th) - 1.1 * m.w - acc * 0.0012) * dt; m.th += m.w * dt;
-          m.g.setAttribute('transform', `rotate(${f(m.th * 57.3)} 12 0)`);
-          if (Math.abs(m.w) > 0.01 || Math.abs(m.th) > 0.01) moving = true;
+        if (!t0) t0 = t;
+        let T = t - t0;
+        if (T > 7.2) { t0 = t; T = 0; mass = [0, 0]; blocks.forEach((b) => b.g.remove()); blocks = []; }
+        plan.forEach(([at, side], k) => {
+          if (T >= at && !blocks.some((b) => b.k === k)) {
+            const g = el('g', '', `<path class="sh" d="${sq(k)}"/><path d="${sq(k)}"/>`); loads[side].appendChild(g);
+            const n = blocks.filter((b) => b.side === side).length;
+            blocks.push({ g, k, side, y: -90, vy: 0, rest: 72 - n * 15, x: (side ? 136 : 36) + (n % 2 ? 6 : -5), landed: false });
+          }
+        });
+        // a heavier pan sinks; the beam is a damped spring about level
+        w += (-(mass[0] - mass[1]) * 1.4 - 9 * th - 2.2 * w) * dt; th += w * dt; th = Math.max(-0.42, Math.min(0.42, th));
+        beam.setAttribute('transform', `rotate(${f(th * 57.3)} ${PIV[0]} ${PIV[1]})`);
+        // each pan hangs from its end of the beam and stays level
+        [-1, 1].forEach((sg, i) => { const dy = Math.sin(th) * ARM * sg, dx = (Math.cos(th) - 1) * ARM * sg; pans[i].setAttribute('transform', `translate(${f(dx)} ${f(dy)})`); });
+        for (const b of blocks) {
+          if (!b.landed) { b.vy += 900 * dt; b.y += b.vy * dt; if (b.y >= b.rest) { b.y = b.rest; b.landed = true; mass[b.side] += 1; w += (b.side ? -1 : 1) * 0.9; } }
+          const fade = T > 6.4 ? Math.max(0, 1 - (T - 6.4) / 0.6) : 1;
+          b.g.setAttribute('transform', `translate(${f(b.x)} ${f(b.y)}) rotate(${f(b.landed ? (b.k % 2 ? 4 : -3) : b.y * 0.4)})`); b.g.style.opacity = String(fade);
         }
-        return on || moving;
+        return on;
       };
-      watch(document.getElementById('hack-wins'), () => { on = true; run(tick); }, () => { on = false; }, { rootMargin: '80px 0px' });
-    }
-
-    // ---- a star stamped next to each judging row ---------------------------------------------------
-    const jrows = [...document.querySelectorAll('#hack-judging .rows > li')];
-    if (jrows.length) {
-      const star = (k) => { let d = ''; for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 4.6 : 10.5; d += `${i ? 'L' : 'M'}${f(12 + Math.cos(a) * r + rnd(k * 13 + i) * 1.2)} ${f(12 + Math.sin(a) * r + rnd(k * 17 + i) * 1.2)}`; } return d + 'Z'; };
-      jrows.forEach((li, k) => {
-        const s = el('svg', 'jstamp', `<path class="c-f" d="${star(k)}"/><path d="${star(k + 5)}"/><path class="sp" d="M1.5 6l3 2M22.5 3.5l-2.5 3M23 19.5l-3.2-1"/>`);
-        s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); li.appendChild(s);
-      });
-      // the magnifying glass leaves its drawing and travels down the list, magnifying each event,
-      // and stamps the star once it has looked; click the drawing to send it out again
-      const box = document.getElementById('hack-judging'), list = box.querySelector('.rows'), fig = box.querySelector('.fig-judge-lens');
-      const R = 46, Z = 1.7;
-      const mag = document.createElement('div'); mag.className = 'mag'; mag.setAttribute('aria-hidden', 'true');
-      const view = document.createElement('div'); view.className = 'mag-view';
-      const clone = list.cloneNode(true); clone.classList.add('mag-clone');
-      [clone, ...clone.querySelectorAll('.rv')].forEach((e) => e.classList.remove('rv', 'in'));   // the copy shows at once
-      view.appendChild(clone); mag.appendChild(view);
-      mag.appendChild(el('svg', 'mag-rim', `<path d="${wobbleRing(R - 1, 300, 0.3, 6.6, 48)}" transform="translate(${R} ${R})"/><path class="hdl" d="M${f(R + R * 0.68)} ${f(R + R * 0.68)}L${f(R + R * 1.25)} ${f(R + R * 1.25)}"/><path class="thin" d="M${f(R - 26)} ${f(R - 10)}Q${f(R - 22)} ${f(R - 24)} ${f(R - 8)} ${f(R - 28)}"/>`));
-      box.appendChild(mag);
-      let x = 0, y = 0, vx = 0, vy = 0, tx = 0, ty = 0, step = -1, until = 0, busy = false;
-      const at = (e) => { const b = box.getBoundingClientRect(), r = e.getBoundingClientRect(); return [r.left - b.left, r.top - b.top, r.width, r.height]; };
-      const home = () => { const [l, t, w, h] = at(fig || list); return [l + w * 0.75, t + h * 0.45]; };
-      const aim = (k) => { const a = jrows[k].querySelector('.ac') || jrows[k]; const [l, t, w, h] = at(a); return [l + Math.min(w, 220) * 0.5, t + h * 0.5]; };
-      const draw = () => {
-        mag.style.transform = `translate(${f(x - R)}px, ${f(y - R)}px)`;
-        const [ll, lt] = at(list);
-        clone.style.width = `${list.offsetWidth}px`;
-        // one transform: the point under the lens centre stays under it, magnified around itself
-        clone.style.transformOrigin = `${f(x - ll)}px ${f(y - lt)}px`;
-        clone.style.transform = `translate(${f(ll - (x - R) - 3)}px, ${f(lt - (y - R) - 3)}px) scale(${Z})`;
-      };
-      const tick = (t, dt) => {
-        if (t > until) {
-          if (step >= 0 && step < jrows.length) jrows[step].classList.add('stamped');
-          step++;
-          if (step < jrows.length) { [tx, ty] = aim(step); until = t + 1.25; }
-          else if (step === jrows.length) { [tx, ty] = home(); until = t + 1.1; }
-          else { mag.classList.remove('out'); if (fig) fig.classList.remove('lens-out'); busy = false; return false; }
-        }
-        const ax = (tx - x) * 30 - vx * 10, ay = (ty - y) * 30 - vy * 10;
-        vx += ax * dt; vy += ay * dt; x += vx * dt; y += vy * dt;
-        draw();
-        return true;
-      };
-      const go = () => {
-        if (busy) return; busy = true; step = -1; until = 0;
-        [x, y] = home(); vx = vy = 0; draw();
-        jrows.forEach((li) => li.classList.remove('stamped'));
-        mag.classList.add('out'); if (fig) fig.classList.add('lens-out');
-        setTimeout(() => run(tick), 250);
-      };
-      let done = false;
-      watch(box, () => { if (!done) { done = true; setTimeout(go, 400); } }, null, { threshold: 0.35 });
-      if (fig) { fig.classList.add('pokeable'); fig.addEventListener('click', go); }
+      watch(scale, () => { on = true; t0 = 0; run(tick); }, () => { on = false; }, { rootMargin: '60px 0px' });
     }
 
     // ---- a hummingbird around the Humming section -----------------------------------------------------
@@ -262,6 +219,14 @@
         ex += (tx - ex) * 0.12; ey += (ty - ey) * 0.12;
         pupil.setAttribute('cx', f(ex)); pupil.setAttribute('cy', f(ey));
       };
+      // it glances about: a new direction every couple of seconds, held, then another
+      let on = false, ang = null, nextLook = 0;
+      const tick = (t) => {
+        if (t > nextLook) { nextLook = t + 1.4 + Math.random() * 2.2; ang = Math.random() < 0.3 ? null : Math.random() * Math.PI * 2; }
+        s2.__look(ang, t); s2.style.transform = `rotate(${f(Math.sin(t * 0.6) * 4)}deg)`;
+        return on;
+      };
+      watch(s2, () => { on = true; run(tick); }, () => { on = false; }, { rootMargin: '60px 0px' });
     }
 
     // ---- FlashInfer: the flame flickers and throws embers ----------------------------------------------
@@ -305,7 +270,7 @@
       const b = s.querySelector('.bolt'), cl = s.querySelector('.cl'), spk = s.querySelector('.spk');
       let on = false, next = 0, t0 = -9;
       const tick = (t) => {
-        if (t > next) { t0 = t; next = t + 7 + Math.random() * 5; }
+        if (t > next) { t0 = t; next = t + 4 + Math.random() * 4; }
         const u = t - t0;
         const draw = Math.min(1, u / 0.14);                                   // the strike draws down fast
         const flash = u < 0.5 ? (Math.sin(u * 60) > 0 ? 1 : 0.35) : 1;       // and flickers
@@ -325,75 +290,11 @@
       const s3 = el('svg', 'vfount', `<path d="M17 16Q33 54 50.5 94"/><path d="M50 94Q68 55 90 13"/><path class="thin" d="M30 18Q41 45 51 70"/>`);
       s3.setAttribute('viewBox', '0 0 112 112'); s3.setAttribute('aria-hidden', 'true');
       vl.after(s3); vl.classList.add('replaced');
+      let on = false;
+      const tick = (t) => { s3.style.transform = `rotate(${f(Math.sin(t * 1.3) * 3.5)}deg) translateY(${f(Math.sin(t * 2.1) * 1.2)}px)`; return on; };
+      watch(s3, () => { on = true; run(tick); }, () => { on = false; }, { rootMargin: '60px 0px' });
     }
 
-    // ---- the open-source relay: vLLM's V serves balls; they roll down beside its list into
-    // FlashAttention's cloud, which strikes and lets them fall as rain past FlashInfer and Humming
-    // (the hummingbird drinks a few) into PyTorch, which watches them go round its ring before they
-    // float off into the sky --------------------------------------------------------------------------
-    const sec = document.getElementById('open-source');
-    const vEl = sec && sec.querySelector('.vfount'), zEl = sec && sec.querySelector('.zap'), pEl = sec && sec.querySelector('.ptlogo');
-    const humEl = document.getElementById('oss-humming');
-    if (sec && vEl && zEl && pEl) {
-      const layer = el('svg', 'relay'); layer.setAttribute('aria-hidden', 'true'); sec.appendChild(layer);
-      let geo = null;
-      const measure = () => {
-        const sr = sec.getBoundingClientRect();
-        const c = (e) => { const r = e.getBoundingClientRect(); return [r.left - sr.left + r.width / 2, r.top - sr.top + r.height / 2, r.width / 2, r.top - sr.top, r.bottom - sr.top, r.left - sr.left]; };
-        geo = { v: c(vEl), z: c(zEl), p: c(pEl), hb: humEl ? c(humEl) : null };
-        layer.setAttribute('width', String(sec.offsetWidth)); layer.setAttribute('height', String(sec.offsetHeight));
-      };
-      new ResizeObserver(() => { geo = null; }).observe(sec);
-      const P = [];
-      let lastEmit = 0, charge = 0, lastStrike = 0, on = false;
-      const ball = () => { const c = el('circle', 'c-f'); c.setAttribute('r', f(2.8 + Math.random() * 1.4)); layer.appendChild(c); return c; };
-      const tick = (t, dt) => {
-        if (!geo) measure();
-        const [vx0, vy0] = geo.v, [zx, zy, zr] = geo.z, [px, py, pr] = geo.p;
-        if (on && t - lastEmit > 0.7 && P.length < 40) {
-          lastEmit = t;
-          P.push({ s: 'shot', c: ball(), x: vx0 + (Math.random() - 0.5) * 6, y: vy0 - 8, vx: 20 + Math.random() * 50, vy: -190 - Math.random() * 90, ph: Math.random() * 6 });
-        }
-        // the cloud strikes once it has caught a few, and lets them out as rain
-        if (charge >= 3 || (charge > 0 && t - lastStrike > 3.5)) {
-          charge = 0; lastStrike = t; if (zEl.__strike) zEl.__strike();
-          for (let i = 0; i < 6; i++) { const d = el('path', 'drop'); layer.appendChild(d); P.push({ s: 'rain', c: d, x: zx + (Math.random() - 0.5) * 34, y: zy + zr * 0.8 + Math.random() * 14, vy: 150 + Math.random() * 110, vx: (Math.random() - 0.5) * 16 }); }
-        }
-        const bird = humEl && humEl.__pos ? humEl.__pos() : null, hb = geo.hb;
-        for (let i = P.length - 1; i >= 0; i--) {
-          const b = P[i];
-          if (b.s === 'shot') { b.vy += 520 * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.vy > 0 && b.y > vy0 + 24) b.s = 'roll'; }
-          else if (b.s === 'roll') {
-            b.ph += 2.2 * dt; b.y += 150 * dt; b.x += (zx + Math.sin(b.ph) * 5 - b.x) * Math.min(1, 1.8 * dt);
-            if (b.y >= zy - zr * 1.1) { b.c.remove(); P.splice(i, 1); charge++; continue; }
-          } else if (b.s === 'rain') {
-            b.y += b.vy * dt; b.vy = Math.min(320, b.vy + 60 * dt); b.vx += ((px - b.x) * 0.5 - b.vx * 0.6) * dt; b.x += b.vx * dt;
-            // the hummingbird darts over and drinks a few drops on their way down
-            if (bird && hb && b.y > hb[3] && b.y < hb[4]) {
-              const bx = bird[0] + hb[5], by = bird[1] + hb[3];
-              if (!b.seen) { b.seen = true; if (Math.random() < 0.45) { b.chased = true; humEl.__chase(b.x - hb[5] + 6, b.y - hb[3] + 70); } }
-              if (b.chased && Math.hypot(b.x - bx, b.y - by) < 22) { b.c.remove(); P.splice(i, 1); continue; }
-            }
-            if (b.y >= py - pr * 0.8) { b.s = 'orbit'; b.a = Math.atan2(b.y - py, b.x - px); b.turn = 0; b.c.remove(); b.c = ball(); }
-          } else if (b.s === 'orbit') {
-            b.a += 6.5 * dt; b.turn += 6.5 * dt; b.x = px + Math.cos(b.a) * pr * 0.66; b.y = py + Math.sin(b.a) * pr * 0.66;
-            if (b.turn > Math.PI * 2.3) { b.s = 'rise'; b.vy = -50; b.life = 0; }
-          } else if (b.s === 'rise') {
-            b.life += dt; b.vy -= 40 * dt; b.y += b.vy * dt; b.x += Math.sin(b.life * 4 + i) * 12 * dt;
-            b.c.style.opacity = String(Math.max(0, 1 - b.life / 1.5));
-            if (b.life > 1.5) { b.c.remove(); P.splice(i, 1); continue; }
-          }
-          if (b.s === 'rain') b.c.setAttribute('d', `M${f(b.x - b.vx * 0.02)} ${f(b.y - 10)}L${f(b.x)} ${f(b.y)}`);
-          else { b.c.setAttribute('cx', f(b.x)); b.c.setAttribute('cy', f(b.y)); }
-        }
-        // PyTorch keeps an eye on the nearest one
-        let best = null, bd = 1e9;
-        for (const b of P) { const d = Math.hypot(b.x - px, b.y - py); if (d < bd) { bd = d; best = b; } }
-        if (pEl.__look) pEl.__look(best && bd < 800 ? Math.atan2(best.y - py, best.x - px) : null, t);
-        return on || P.length > 0;
-      };
-      watch(sec, () => { on = true; geo = null; run(tick); }, () => { on = false; }, { rootMargin: '200px 0px' });
-    }
   }
 </script>
 
@@ -403,7 +304,7 @@
   :is(.mis, .jstamp, .tokens, .bird, .gyro, .flame, .zap, .vfount) .c-f { fill: currentColor; stroke: none; }
   .fig-wins.pokeable, .fig-wins-blocks.pokeable { cursor: pointer; }
   /* judging stamps */
-  #hack-judging .rows > li { position: relative; padding-right: 2.4rem; }
+  #hack-judging .rows > li { position: relative; }
   .jstamp { position: absolute; right: .15rem; top: .55rem; width: 1.7rem; height: 1.7rem; overflow: visible; color: var(--text); opacity: 0; pointer-events: none; }
   .jstamp .c-f { opacity: .92; }
   .jstamp .sp { stroke-width: 1.2; }
@@ -427,7 +328,7 @@
   .gyro .thin { stroke-width: 1.1; }
   .flame { display: inline-block; width: 2.1rem; height: 2.1rem; margin-right: .45rem; vertical-align: middle; overflow: visible; color: var(--text); }
   .flame path { stroke-width: 3.4; }
-  .zap, .vfount { display: inline-block; width: 2.3rem; height: 2.3rem; margin-right: .35rem; vertical-align: middle; overflow: visible; color: var(--text); }
+  .zap, .vfount { display: inline-block; transform-origin: 50% 85%; width: 2.3rem; height: 2.3rem; margin-right: .35rem; vertical-align: middle; overflow: visible; color: var(--text); }
   .zap path, .vfount path { fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
   .zap .cl path { stroke-width: 3; }
   .zap .bolt { stroke-dasharray: 1 1.2; }
@@ -444,7 +345,7 @@
   .figs-js .peak .gust { animation: gust 3.2s ease-in-out infinite; animation-delay: calc(var(--k) * 1.3s); opacity: 0; }
   @keyframes gust { 0% { opacity: 0; transform: translateX(-10px); } 30% { opacity: .8; } 70% { opacity: .6; } 100% { opacity: 0; transform: translateX(26px); } }
   /* medals beside the wins */
-  #hack-wins .rows > li { position: relative; padding-right: 2.4rem; }
+  #hack-wins .rows > li { position: relative; }
   .medal { position: absolute; right: .35rem; top: .1rem; width: 1.35rem; height: 1.8rem; overflow: visible; color: var(--text); pointer-events: none; }
   .medal path { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
   .medal .thin { stroke-width: 1; }

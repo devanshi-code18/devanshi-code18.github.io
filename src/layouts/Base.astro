@@ -109,7 +109,7 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
       <aside class="side" aria-label="Sections">
         <a class="brand" href="/" data-sec="top"><svg class="brand-mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M10.4 2.6C14.6 2.4 17.6 5.3 17.4 9.6 17.2 14 14.2 17.5 9.8 17.4 5.6 17.3 2.5 14.4 2.7 10 2.9 5.8 6.1 2.8 10.4 2.6Z" /></svg>Home</a>
         <nav class="side-nav">
-          <span class="side-mark" aria-hidden="true"></span><span class="side-mark sub" aria-hidden="true"></span>
+          <span class="side-mark" aria-hidden="true"><svg viewBox="0 0 100 30" preserveAspectRatio="none"><path pathLength="1" d="M92 6C70 -1 20 0 6 9C-2 15 6 27 40 28C75 29 99 24 97 13C96 6 80 3 62 4"/></svg></span><span class="side-mark sub" aria-hidden="true"><svg viewBox="0 0 14 10"><path d="M1 5.4Q6 4.6 12 5M8.5 1.8L12.4 5L8.8 8.2"/></svg></span>
           {side.map((n) => (
             <>
               <a href={n.href} data-sec={n.sec} aria-current={n.current ? 'location' : undefined}>{n.label}</a>
@@ -174,8 +174,15 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
           if (!m) return;
           if (!a) { m.style.opacity = '0'; return; }
           m.style.opacity = '1';
-          m.style.transform = `translateY(${a.offsetTop + a.offsetHeight * 0.2}px)`;
-          m.style.height = `${a.offsetHeight * 0.6}px`;
+          // a pen loop drawn round the section's name; a small inked arrow beside the open repository
+          const padL = parseFloat(getComputedStyle(a).paddingLeft) || 0;
+          if (!m.classList.contains('sub')) {
+            m.style.transform = `translate(${a.offsetLeft + padL - 9}px, ${a.offsetTop + 1}px)`;
+            m.style.width = `${a.offsetWidth - padL + 18}px`; m.style.height = `${a.offsetHeight - 2}px`;
+            if (m._a !== a) { m._a = a; m.classList.remove('draw'); void m.offsetWidth; m.classList.add('draw'); }
+          } else {
+            m.style.transform = `translate(${a.offsetLeft + padL - 19}px, ${a.offsetTop + a.offsetHeight / 2 - 5}px)`;
+          }
         };
         const mark = () => {
           if (!sn) return;
