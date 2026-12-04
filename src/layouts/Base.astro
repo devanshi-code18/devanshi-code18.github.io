@@ -2,6 +2,8 @@
 import '../styles/global.css';
 import { SITE } from '../site.js';
 import TabIcon from '../components/TabIcon.astro';
+import Intro from '../components/Intro.astro';
+import LossLandscape from '../components/LossLandscape.astro';
 import { getAllPRs } from '../lib/oss.js';
 import { getWriting } from '../lib/writing.js';
 
@@ -69,11 +71,19 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
     <meta name="twitter:creator" content={SITE.x} />
     <meta name="author" content={SITE.name} />
     <script is:inline>
-      try { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('figs-js'); } catch (e) {}
+      try {
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          document.documentElement.classList.add('figs-js');
+          // the ink intro: home page, first visit in a session, not when arriving at a section
+          if (location.pathname === '/' && !location.hash && !sessionStorage.getItem('seen-intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('seen-intro', '1'); }
+        }
+      } catch (e) {}
     </script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
+    {onHome && <Intro />}
+    {onHome && <LossLandscape />}
     <div class="top-links wrap">
       {socials.map((l) => <a href={l.href}>{l.label}</a>)}
     </div>
@@ -192,6 +202,42 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
         after = () => { spy(); document.dispatchEvent(new Event('scroll')); };
         spy();
         if (sn) { sn.classList.add('live'); requestAnimationFrame(() => requestAnimationFrame(() => sn.classList.add('glide'))); }
+      })();
+    </script>
+    <script is:inline>
+      (() => {
+        // Content eases in as it scrolls into view, a few rows at a time; section titles get their
+        // inked underline drawn in, and drawn again when the sidebar jumps to them.
+        const H = document.documentElement;
+        if (!H.classList.contains('figs-js')) return;
+        const sel = '.sec .page-title, .sec-more, .oss-sum, .repo-head, .contribs > li, .rfcs, .fig-list .label, .rows > li';
+        const els = [...document.querySelectorAll(sel)];
+        if (!els.length) return;
+        const show = (e) => { e.classList.add('in'); if (e.classList.contains('page-title')) e.classList.add('ul'); };
+        if (!('IntersectionObserver' in window)) { els.forEach(show); return; }
+        els.forEach((e) => e.classList.add('rv'));
+        const io = new IntersectionObserver((ents) => {
+          let k = 0;
+          ents.filter((x) => x.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top).forEach((x) => {
+            x.target.style.setProperty('--rd', `${Math.min(k++ * 35, 210)}ms`);
+            show(x.target); io.unobserve(x.target);
+          });
+        }, { rootMargin: '0px 0px -3% 0px', threshold: 0.01 });
+        els.forEach((e) => io.observe(e));
+        // at the very bottom, anything left shows
+        addEventListener('scroll', () => { if (innerHeight + scrollY >= H.scrollHeight - 4) els.forEach(show); }, { passive: true });
+        // a jump from the sidebar or tab bar draws the section's underline again as it arrives
+        document.addEventListener('click', (ev) => {
+          const a = ev.target.closest && ev.target.closest('a[href*="#"]');
+          if (!a) return;
+          const u = new URL(a.href, location.href);
+          if (u.pathname !== location.pathname) return;
+          const t = document.getElementById(decodeURIComponent(u.hash.slice(1)));
+          const title = t && (t.querySelector('.page-title') || (t.classList.contains('page-title') ? t : null));
+          if (!title) return;
+          title.classList.remove('ul'); void title.offsetWidth;
+          setTimeout(() => title.classList.add('ul'), 420);
+        });
       })();
     </script>
   </body>

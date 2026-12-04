@@ -258,7 +258,7 @@
       draw();
       requestAnimationFrame(frame);
     }
-    function start() { if (running || reduced) return; running = true; last = 0; if (!introT0) introT0 = performance.now(); requestAnimationFrame(frame); }
+    function start() { if (running || reduced) return; running = true; last = 0; if (!introT0) introT0 = performance.now() + (document.documentElement.classList.contains('figs-js') ? (document.documentElement.classList.contains('intro') ? 1900 : 420) : 0); requestAnimationFrame(frame); }
     function stop() { running = false; }
     const refresh = () => { if (layout()) draw(); };
 

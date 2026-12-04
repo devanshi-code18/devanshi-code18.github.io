@@ -1,0 +1,130 @@
+---
+// Behind the home page: a flight over a faint wireframe terrain, a loss landscape. Scrolling (or
+// the arrow keys) flies the camera forward along a winding path, low over the hills, so the grid
+// streams past; on laptops the view leans a little toward the mouse, like orbiting a 3D model.
+// A small grey dot rides the surface just ahead (the optimizer), and at the end of the page the
+// flight arrives in a deep valley: the minimum. Pale lines, behind everything, no pointer events.
+// With reduced motion: one still frame that follows the scroll position.
+---
+<canvas class="landscape" aria-hidden="true"></canvas>
+
+<script>
+  const cv = document.querySelector('canvas.landscape');
+  const g = cv && cv.getContext ? cv.getContext('2d') : null;
+  if (g) {
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+    // the flight path: forward with a slow weave; precomputed by distance
+    const LEN = 46, STEPS = 900, path = [];
+    {
+      let x = 0, y = 0;
+      for (let i = 0; i <= STEPS; i++) {
+        const d = (i / STEPS) * LEN, th = 0.55 * Math.sin(d * 0.11) + 0.3 * Math.sin(d * 0.047 + 1.2);
+        path.push([x, y, th]);
+        x += Math.sin(th) * (LEN / STEPS); y += Math.cos(th) * (LEN / STEPS);
+      }
+    }
+    const END = path[STEPS], FIN = [END[0] + Math.sin(END[2]) * 4.2, END[1] + Math.cos(END[2]) * 4.2];
+    // the terrain: rolling hills, ridges, a few small pits, and one deep basin where the flight ends
+    const h = (x, y, t) =>
+      0.42 * Math.sin(0.62 * x + 0.3) * Math.cos(0.48 * y)
+      + 0.28 * Math.sin(0.27 * x - 0.9) * Math.sin(0.35 * y + 0.4)
+      + 0.16 * Math.cos(1.25 * x - 0.7 * y + t * 0.6)
+      - 0.55 * Math.exp(-(((x - 1.6) ** 2) + ((y - 14) ** 2)) / 3)
+      - 0.5 * Math.exp(-(((x + 1.2) ** 2) + ((y - 29) ** 2)) / 2.6)
+      - 2.4 * Math.exp(-(((x - FIN[0]) ** 2) + ((y - FIN[1]) ** 2)) / 7);
+    const at = (p) => { const f = clamp(p, 0, 1) * STEPS, i = Math.min(STEPS - 1, Math.floor(f)), r = f - i, a = path[i], b = path[i + 1]; return [a[0] + (b[0] - a[0]) * r, a[1] + (b[1] - a[1]) * r, a[2] + (b[2] - a[2]) * r]; };
+    // camera height: smoothed terrain under the next stretch of path, so it glides instead of bumping
+    const camZ = (p) => { let s = 0, n = 0; for (let k = -2; k <= 6; k++) { const q = at(p + k * 0.006); s += h(q[0], q[1], 0); n++; } return s / n; };
+
+    let W = 0, H = 0;
+    const size = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = innerWidth; H = innerHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    const progress = () => { const max = document.documentElement.scrollHeight - innerHeight; return max > 0 ? clamp(scrollY / max, 0, 1) : 0; };
+    let pS = progress(), mx = 0, my = 0, mxS = 0, myS = 0;
+    const t0 = performance.now();
+    addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; } }, { passive: true });
+
+    const ALPHA = [0.018, 0.03, 0.042, 0.055, 0.068, 0.08];
+    const buckets = ALPHA.map(() => new Path2D());
+    const draw = (now) => {
+      const moving = !still.matches, t = moving ? (now - t0) / 1000 : 0;
+      pS = moving ? pS + (progress() - pS) * 0.085 : progress();
+      mxS += (mx - mxS) * 0.05; myS += (my - myS) * 0.05;
+      const p = pS, [px, py, th0] = at(p);
+      // ease into the basin at the end: the camera rises a little and tips down to look into it
+      const arrive = sm(0.86, 1, p);
+      const fwd = moving ? 0.12 * Math.sin(t * 0.35) : 0;
+      const cx = px + Math.sin(th0) * fwd, cy = py + Math.cos(th0) * fwd;
+      const cz = camZ(p) * (1 - arrive) + (h(FIN[0], FIN[1], 0) + 1.6) * arrive * 0.55 + 1.15 + arrive * 0.9;
+      const th = th0 + mxS * 0.28 + (moving ? 0.04 * Math.sin(t * 0.21) : 0);
+      const pt = 0.5 + (W < 700 ? 0.14 : 0) + arrive * 0.22 - myS * 0.08;   // looking down at the ground; the horizon sits above the screen
+      const ct = Math.cos(th), st = Math.sin(th), cp = Math.cos(pt), sp = Math.sin(pt);
+      const F = Math.max(W, H) * 0.62, ox = W * (W >= 1024 ? 0.58 : 0.5), oy = H * 0.5;
+      const R = 13, step = 0.55, sub = 0.28;
+      const proj = (X, Y) => {
+        const dx = X - cx, dy = Y - cy, dz = h(X, Y, t) - cz;
+        const xr = dx * ct - dy * st, yr = dx * st + dy * ct;
+        const depth = yr * cp - dz * sp, up = yr * sp + dz * cp;
+        if (depth < 0.35) return null;
+        return [ox + (xr / depth) * F, oy - (up / depth) * F, depth];
+      };
+      for (let b = 0; b < buckets.length; b++) buckets[b] = new Path2D();
+      const fog = (d) => sm(0.5, 2.2, d) * (1 - sm(R * 0.22, R * 0.62, d));   // far lines fade out, so no busy horizon
+      const runLine = (fx, n) => {
+        let prev = null;
+        for (let k = 0; k <= n; k++) {
+          const q = fx(k);
+          if (q && prev && Math.abs(q[0] - prev[0]) < W && Math.abs(q[1] - prev[1]) < H) {
+            const a = fog((q[2] + prev[2]) / 2);
+            if (a > 0.04) {
+              const bi = Math.min(ALPHA.length - 1, Math.floor(a * ALPHA.length));
+              buckets[bi].moveTo(prev[0], prev[1]); buckets[bi].lineTo(q[0], q[1]);
+            }
+          }
+          prev = q;
+        }
+      };
+      const x0 = Math.floor((cx - R) / step) * step, y0 = Math.floor((cy - R) / step) * step, n = Math.ceil((2 * R) / sub);
+      for (let X = x0; X <= cx + R; X += step) runLine((k) => proj(X, y0 + k * sub), n);
+      for (let Y = y0; Y <= cy + R; Y += step) runLine((k) => proj(x0 + k * sub, Y), n);
+      g.clearRect(0, 0, W, H);
+      g.lineWidth = 1; g.strokeStyle = '#111'; g.lineJoin = 'round'; g.lineCap = 'round';
+      for (let b = 0; b < buckets.length; b++) { g.globalAlpha = ALPHA[b]; g.stroke(buckets[b]); }
+      // the optimizer: a dot on the surface just ahead, settling into the basin at the end
+      const D = 3.4, dx0 = px + Math.sin(th0) * D, dy0 = py + Math.cos(th0) * D;
+      const qx = dx0 + (FIN[0] - dx0) * arrive, qy = dy0 + (FIN[1] - dy0) * arrive;
+      const q = proj(qx, qy);
+      if (q) {
+        const r = clamp(10 / q[2], 2.2, 5.5);
+        g.globalAlpha = 0.16; g.fillStyle = '#111'; g.beginPath(); g.ellipse(q[0], q[1] + r * 0.9, r * 1.5, r * 0.45, 0, 0, Math.PI * 2); g.fill();
+        g.globalAlpha = 0.55; g.fillStyle = '#7a7a7a'; g.beginPath(); g.arc(q[0], q[1] - r * 0.35, r, 0, Math.PI * 2); g.fill();
+      }
+      g.globalAlpha = 1;
+    };
+    let run = false, raf = 0, last = 0;
+    const loop = (now) => { if (!run) return; if (now - last > 30) { last = now; draw(now); } raf = requestAnimationFrame(loop); };
+    const start = () => { if (run || still.matches) return; run = true; raf = requestAnimationFrame(loop); };
+    const stop = () => { run = false; cancelAnimationFrame(raf); };
+    addEventListener('resize', () => { size(); draw(performance.now()); });
+    addEventListener('scroll', () => { if (still.matches) draw(performance.now()); }, { passive: true });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else start(); });
+    still.addEventListener?.('change', () => { if (still.matches) { stop(); draw(0); } else start(); });
+    size(); draw(performance.now());
+    cv.classList.add('live');
+    start();
+  }
+</script>
+
+<style is:global>
+  canvas.landscape { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 1.4s ease .4s; }
+  canvas.landscape.live { opacity: 1; }
+  html.intro canvas.landscape { transition-delay: 1.7s; }
+  @media print { canvas.landscape { display: none; } }
+</style>

@@ -721,3 +721,25 @@ mark.hl { color: var(--text); background: url("data:image/svg+xml,%3Csvg xmlns='
 
 .sec-more { display: inline-flex; flex-wrap: wrap; gap: .2rem 1.25rem; }
 .sec-more a { color: var(--muted); }
+
+/* ---- how the page arrives (once; skipped with reduced motion or without scripts) ---------- */
+@keyframes ink-write { from { -webkit-clip-path: inset(-10% 100% -10% 0); clip-path: inset(-10% 100% -10% 0); } to { -webkit-clip-path: inset(-10% 0 -10% 0); clip-path: inset(-10% 0 -10% 0); } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+/* the name writes itself in, left to right, then the grid inks in, then the intro rises */
+.figs-js .hero h1 { animation: ink-write .75s cubic-bezier(.65, 0, .25, 1) .05s both; }
+.figs-js .hero > p { animation: rise-in .6s cubic-bezier(.2, .7, .2, 1) both; }
+.figs-js .hero > p:nth-of-type(1) { animation-delay: .62s; }
+.figs-js .hero > p:nth-of-type(2) { animation-delay: .72s; }
+.figs-js .hero > p:nth-of-type(3) { animation-delay: .82s; }
+.figs-js .hero > p:nth-of-type(n+4) { animation-delay: .92s; }
+.figs-js .side, .figs-js .site-header, .figs-js .top-links { animation: fade-in .6s ease .35s both; }
+/* content below eases in as it scrolls into view */
+.figs-js .rv { opacity: 0; transform: translateY(10px); transition: opacity .42s ease, transform .5s cubic-bezier(.2, .7, .2, 1); transition-delay: var(--rd, 0ms); }
+.figs-js .rv.in { opacity: 1; transform: none; }
+/* section titles: the number fades in, then the inked underline draws from the left */
+.figs-js .sec .page-title::after { transform: scaleX(0); transform-origin: left center; transition: transform .7s cubic-bezier(.65, 0, .25, 1) .18s; }
+.figs-js .sec .page-title.ul::after { transform: none; }
+/* sidebar links nudge toward the content on hover */
+@media (min-width: 64rem) { .side-nav > a, .side-repos a { transition: color .15s, transform .2s ease; } .side-nav > a:hover, .side-repos a:hover { transform: translateX(2px); } }
+@media print { .rv { opacity: 1 !important; transform: none !important; } .hero h1, .hero > p { animation: none !important; } }
