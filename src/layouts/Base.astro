@@ -5,6 +5,7 @@ import TabIcon from '../components/TabIcon.astro';
 import Intro from '../components/Intro.astro';
 import LossLandscape from '../components/LossLandscape.astro';
 import Wind from '../components/Wind.astro';
+import Mischief from '../components/Mischief.astro';
 import { getAllPRs } from '../lib/oss.js';
 import { getWriting } from '../lib/writing.js';
 
@@ -90,6 +91,7 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
     {onHome && <Intro />}
     {onHome && <LossLandscape />}
     {onHome && <Wind />}
+    {onHome && <Mischief />}
     <div class="top-links wrap">
       {socials.map((l) => <a href={l.href}>{l.label}</a>)}
     </div>

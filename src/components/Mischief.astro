@@ -1,0 +1,295 @@
+---
+// Mischief on the home page, in the same ink: confetti bursts out of the wins podium (click it for
+// more); the magnifying glass stamps a star next to each judging row; ink tokens stream down the
+// line beside each repository's list (faster while you scroll); a hummingbird flies around the
+// Humming section; PyTorch's logo is a precessing gyroscope with a ball skating inside its ring;
+// FlashInfer's flame flickers and throws embers. currentColor everywhere, so dark and light ink
+// both work. Nothing runs without scripts or with reduced motion: the still drawings stay.
+---
+<script>
+  const H = document.documentElement;
+  if (H.classList.contains('figs-js') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const f = (n) => n.toFixed(1);
+    const rnd = (k) => { const n = Math.sin(k * 127.1 + 311.7) * 43758.5453; return n - Math.floor(n) - 0.5; };
+    const el = (tag, cls, html) => { const e = document.createElementNS(NS, tag); if (cls) e.setAttribute('class', cls); if (html) e.innerHTML = html; return e; };
+    // one animation loop for everything; each piece adds a tick that returns false when it is done
+    const ticks = new Set();
+    let raf = 0, last = 0, lastY = scrollY, sv = 0;
+    const loop = (now) => {
+      const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+      const dy = scrollY - lastY; lastY = scrollY;
+      sv = sv * 0.88 + (Math.abs(dy) / Math.max(dt, 0.008)) * 0.12;   // scroll speed, px/s
+      for (const fn of [...ticks]) if (fn(now / 1000, dt) === false) ticks.delete(fn);
+      raf = ticks.size ? requestAnimationFrame(loop) : 0;
+      if (!raf) last = 0;
+    };
+    const run = (fn) => { ticks.add(fn); if (!raf) { lastY = scrollY; raf = requestAnimationFrame(loop); } };
+    const stop = (fn) => ticks.delete(fn);
+    const watch = (target, on, off, opts) => { if (target) new IntersectionObserver(([e]) => (e.isIntersecting ? on() : off && off()), opts).observe(target); };
+    const wobbleRing = (r, k, a0 = 0, a1 = Math.PI * 2, n = 40) => { let d = ''; for (let i = 0; i <= n; i++) { const t = a0 + ((a1 - a0) * i) / n, rr = r * (1 + rnd(k + i) * 0.05); d += `${i ? 'L' : 'M'}${f(Math.cos(t) * rr)} ${f(Math.sin(t) * rr)}`; } return d; };
+
+    // ---- confetti from the wins podium ------------------------------------------------------------
+    const podium = document.querySelector('.fig-wins');
+    if (podium) {
+      const layer = el('svg', 'mis confetti'); layer.setAttribute('aria-hidden', 'true'); document.body.appendChild(layer);
+      const shapes = [
+        (s) => `<rect class="c-f" x="${f(-s)}" y="${f(-s * 0.55)}" width="${f(2 * s)}" height="${f(1.1 * s)}"/>`,
+        (s) => `<path class="c-f" d="M${f(-s)} ${f(s * 0.7)}L0 ${f(-s)}L${f(s)} ${f(s * 0.7)}Z"/>`,
+        (s) => `<path d="M${f(-s * 1.5)} 0q${f(s * 0.75)} ${f(-s)} ${f(s * 1.5)} 0t${f(s * 1.5)} 0"/>`,
+        (s) => `<circle class="c-f" r="${f(s * 0.7)}"/>`,
+        (s) => `<path d="M${f(-s)} ${f(-s)}L${f(s)} ${f(s)}M${f(s)} ${f(-s)}L${f(-s)} ${f(s)}"/>`,
+      ];
+      const bits = [];
+      const tick = (t, dt) => {
+        for (let i = bits.length - 1; i >= 0; i--) {
+          const b = bits[i], age = t - b.born;
+          b.vy += 560 * dt; b.vx *= 1 - 1.5 * dt; b.vy *= 1 - (b.vy > 0 ? 2.6 : 0.8) * dt; b.ph += b.fs * dt;
+          b.x += (b.vx + Math.sin(b.ph) * 46) * dt; b.y += b.vy * dt; b.r += b.vr * dt;
+          if (b.y > innerHeight - 10) { b.y = innerHeight - 10; b.vy *= -0.25; b.vx *= 0.5; b.vr *= 0.4; }
+          const op = age > 3.4 ? Math.max(0, 1 - (age - 3.4) / 1.3) : 1;
+          b.g.setAttribute('transform', `translate(${f(b.x)} ${f(b.y)}) rotate(${f(b.r)}) scale(1 ${Math.max(0.15, Math.abs(Math.cos(b.ph))).toFixed(2)})`);
+          b.g.style.opacity = String(op);
+          if (op <= 0) { b.g.remove(); bits.splice(i, 1); }
+        }
+        return bits.length > 0;
+      };
+      const burst = () => {
+        const r = podium.getBoundingClientRect(), cx = r.left + r.width * 0.5, cy = r.top + r.height * 0.4, t = performance.now() / 1000;
+        for (let i = 0; i < 44; i++) {
+          const g = el('g', '', shapes[i % shapes.length](2.6 + Math.random() * 3.4)); layer.appendChild(g);
+          const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4, sp = 300 + Math.random() * 360;
+          bits.push({ g, x: cx + (Math.random() - 0.5) * 20, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: Math.random() * 360, vr: (Math.random() - 0.5) * 760, ph: Math.random() * 6, fs: 5 + Math.random() * 5, born: t });
+        }
+        run(tick);
+      };
+      let fired = false;
+      watch(podium, () => { if (!fired) { fired = true; setTimeout(burst, 300); } }, null, { threshold: 0.6 });
+      podium.classList.add('pokeable');
+      podium.addEventListener('click', burst);
+    }
+
+    // ---- a star stamped next to each judging row ---------------------------------------------------
+    const jrows = [...document.querySelectorAll('#hack-judging .rows > li')];
+    if (jrows.length) {
+      const star = (k) => { let d = ''; for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 4.6 : 10.5; d += `${i ? 'L' : 'M'}${f(12 + Math.cos(a) * r + rnd(k * 13 + i) * 1.2)} ${f(12 + Math.sin(a) * r + rnd(k * 17 + i) * 1.2)}`; } return d + 'Z'; };
+      jrows.forEach((li, k) => {
+        const s = el('svg', 'jstamp', `<path class="c-f" d="${star(k)}"/><path d="${star(k + 5)}"/><path class="sp" d="M1.5 6l3 2M22.5 3.5l-2.5 3M23 19.5l-3.2-1"/>`);
+        s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); li.appendChild(s);
+      });
+      let done = false;
+      watch(document.getElementById('hack-judging'), () => { if (!done) { done = true; jrows.forEach((li, k) => setTimeout(() => li.classList.add('stamped'), 450 + k * 480)); } }, null, { threshold: 0.3 });
+    }
+
+    // ---- tokens streaming down the line beside each repository's list -----------------------------
+    const lists = [...document.querySelectorAll('#open-source .oss-repo > .contribs')];
+    if (lists.length) {
+      const GAP = 38, streams = lists.map((ol) => {
+        const s = el('svg', 'tokens'); s.setAttribute('aria-hidden', 'true'); ol.parentNode.appendChild(s);
+        return { ol, s, dots: [], hgt: 0, on: false };
+      });
+      const lay = () => streams.forEach((st) => {
+        st.hgt = st.ol.offsetHeight;
+        st.s.style.cssText = `top:${st.ol.offsetTop}px;left:${st.ol.offsetLeft - 3}px;height:${st.hgt}px`;
+        const n = Math.max(2, Math.floor(st.hgt / GAP));
+        while (st.dots.length < n) { const c = el('circle', 'c-f'); c.setAttribute('r', '1.9'); st.s.appendChild(c); st.dots.push(c); }
+        while (st.dots.length > n) st.dots.pop().remove();
+      });
+      lay(); new ResizeObserver(lay).observe(document.getElementById('open-source'));
+      let off = 0;
+      const tick = (t, dt) => {
+        off += (16 + Math.min(sv, 4000) * 0.22) * dt;
+        let any = false;
+        for (const st of streams) {
+          if (!st.on) continue; any = true;
+          st.dots.forEach((c, k) => {
+            const y = (k * GAP + off) % st.hgt, x = 3 + Math.sin(y * 0.045 + k) * 1.1;
+            const fade = Math.min(1, y / 30, (st.hgt - y) / 30);
+            c.setAttribute('cx', f(x)); c.setAttribute('cy', f(y)); c.style.opacity = String(Math.max(0, fade) * 0.85);
+          });
+        }
+        return any;
+      };
+      streams.forEach((st) => watch(st.ol, () => { st.on = true; run(tick); }, () => { st.on = false; }, { rootMargin: '80px 0px' }));
+    }
+
+    // ---- a hummingbird around the Humming section -----------------------------------------------------
+    const hum = document.getElementById('oss-humming');
+    if (hum) {
+      const logo = hum.querySelector('.repo-head .logo');
+      const body = 'M12 -6C13 -11 6 -12 3 -8C-2 -4 -10 2 -18 10C-10 7 -2 4 4 2C9 0 12 -2 12 -6Z';
+      const wing = 'M2 -6C-2 -18 -10 -26 -21 -29C-15 -20 -10 -12 -3 -3Z';
+      const bird = el('svg', 'bird', `<g class="b-flip"><path class="w ghost" d="${wing}"/><path class="c-b" d="${body}"/><path d="${body}"/><path d="M12.5 -7.2L27 -10.2"/><path d="M-18 10L-26 11.5M-18 10L-23.5 16.5"/><circle class="c-f" cx="9.3" cy="-6.4" r="1.3"/><path class="w" d="${wing}"/></g>`);
+      bird.setAttribute('viewBox', '-32 -34 64 54'); bird.setAttribute('aria-hidden', 'true');
+      hum.appendChild(bird);
+      const flip = bird.querySelector('.b-flip'), wings = [...bird.querySelectorAll('.w')];
+      const home = () => { const r = hum.getBoundingClientRect(), l = logo ? logo.getBoundingClientRect() : r; return [l.left - r.left + l.width / 2, l.top - r.top + l.height / 2]; };
+      let [x, y] = home(), vx = 0, vy = 0, tx = x, ty = y, until = 0, face = 1, active = false;
+      const place = () => bird.style.transform = `translate(${f(x - 23)}px, ${f(y - 19)}px)`;
+      place();
+      const pick = (t) => {
+        const w = hum.offsetWidth, h = hum.offsetHeight;
+        if (Math.random() < 0.22) [tx, ty] = home();
+        else { tx = w * (0.6 + Math.random() * 0.38); ty = 20 + Math.random() * Math.max(40, h - 60); }
+        until = t + 0.9 + Math.random() * 1.8;
+      };
+      const tick = (t, dt) => {
+        if (t > until) pick(t);
+        // darting: a quick spring toward the target, then hovering with a little bob
+        const ax = (tx - x) * 26 - vx * 9, ay = (ty + Math.sin(t * 5.3) * 3 - y) * 26 - vy * 9;
+        vx += ax * dt; vy += ay * dt; x += vx * dt; y += vy * dt;
+        if (Math.abs(vx) > 25) face = vx > 0 ? 1 : -1;
+        place();
+        flip.setAttribute('transform', `scale(${face} 1) rotate(${f(Math.max(-18, Math.min(18, vy * 0.05)))})`);
+        const k = Math.cos(t * Math.PI * 2 * 17), k2 = Math.cos(t * Math.PI * 2 * 17 + 1.9);
+        wings[1].setAttribute('transform', `translate(2 -6) scale(1 ${k.toFixed(2)}) translate(-2 6)`);
+        wings[0].setAttribute('transform', `translate(2 -6) scale(1 ${k2.toFixed(2)}) translate(-2 6)`);
+        return active || Math.hypot(vx, vy) > 2;
+      };
+      watch(hum, () => { if (active) return; active = true; hum.classList.add('bird-out'); until = 0; run(tick); }, () => { active = false; [tx, ty] = home(); until = 1e9; }, { threshold: 0.15 });
+    }
+
+    // ---- PyTorch: a gyroscope; the ball skates around inside the spinning ring -------------------------
+    const pt = document.querySelector('#oss-pytorch .repo-head .logo');
+    if (pt) {
+      const gy = document.createElement('span'); gy.className = 'gyro'; gy.setAttribute('aria-hidden', 'true');
+      gy.innerHTML = `<span class="gy-tilt"><svg class="gy-gimbal" viewBox="-20 -20 40 40"><path class="thin" d="${wobbleRing(17.5, 70)}"/></svg><svg class="gy-ring" viewBox="-20 -20 40 40"><path d="${wobbleRing(15, 10, -1.05, 4.9)}"/><path class="thin" d="${wobbleRing(11.5, 50, 0.3, 2.6, 16)}"/><path class="thin" d="M-3 0L3 0M0 -3L0 3"/></svg><svg class="gy-ball" viewBox="-20 -20 40 40"><circle class="c-f" r="2.7"/></svg></span>`;
+      pt.after(gy); pt.classList.add('replaced');
+      const tilt = gy.querySelector('.gy-tilt'), ring = gy.querySelector('.gy-ring'), ball = gy.querySelector('.gy-ball circle');
+      let ph = 0, spin = 0, th = 0.5, w = 0, on = false;
+      const tick = (t, dt) => {
+        ph += 1.1 * dt; spin += 720 * dt;
+        const a = 30 * Math.cos(ph), b = 30 * Math.sin(ph);
+        tilt.style.transform = `rotateX(${f(a)}deg) rotateY(${f(b)}deg)`;
+        ring.style.transform = `rotateZ(${f(spin % 360)}deg)`;
+        gy.style.transform = `translate(${f(Math.sin(t * 0.7) * 5)}px, ${f(Math.sin(t * 1.13) * 3)}px)`;
+        // the ball slides toward the low side of the tilted ring; the spin drags it along a little
+        const low = ph + Math.PI / 2;
+        w += (-14 * Math.sin(th - low) - 0.9 * w + 2.2) * dt; th += w * dt;
+        ball.setAttribute('cx', f(Math.cos(th) * 12.4)); ball.setAttribute('cy', f(Math.sin(th) * 12.4));
+        return on;
+      };
+      watch(gy, () => { on = true; run(tick); }, () => { on = false; }, { rootMargin: '60px 0px' });
+    }
+
+    // ---- FlashInfer: the flame flickers and throws embers ----------------------------------------------
+    const fi = document.querySelector('#oss-flashinfer .repo-head .logo');
+    if (fi) {
+      const outer = 'M56.6 9.2C61.4 25.8 82.5 37.6 83.4 61.8 84.2 82.4 71.3 98.1 55.4 98.6 38.6 99.1 27.1 85.6 27.9 67.4 28.6 52.6 37.4 44.9 41.6 35.8 43.8 45.1 47.1 50.2 51.3 52.6 52.4 37.2 52.9 22.6 56.6 9.2Z';
+      const inner = 'M55.2 64.4C61.6 70.8 64.2 76.5 63.4 82.2 62.6 87.6 58.9 90.8 55.1 90.6 50.9 90.4 47.6 86.8 47.9 81.6 48.2 76.3 51.4 70.5 55.2 64.4Z';
+      const s = el('svg', 'flame', `<g class="fo"><path d="${outer}"/></g><g class="fn"><path class="c-f" d="${inner}"/><path d="${inner}"/></g><g class="em"></g>`);
+      s.setAttribute('viewBox', '0 0 112 112'); s.setAttribute('aria-hidden', 'true');
+      fi.after(s); fi.classList.add('replaced');
+      const fo = s.querySelector('.fo'), fn = s.querySelector('.fn'), em = s.querySelector('.em'), embers = [];
+      let on = false, nextEmber = 0;
+      const tick = (t, dt) => {
+        const sx = 1 + 0.035 * Math.sin(t * 13.1) + 0.02 * Math.sin(t * 29.3), sy = 1 + 0.06 * Math.sin(t * 9.7) + 0.035 * Math.sin(t * 23.9), sk = 4 * Math.sin(t * 4.3) + 2 * Math.sin(t * 11.7);
+        fo.setAttribute('transform', `translate(56 99) skewX(${f(sk)}) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-56 -99)`);
+        fn.setAttribute('transform', `translate(55 91) skewX(${f(-sk * 1.4)}) scale(${(2 - sx).toFixed(3)} ${(1 + (sy - 1) * 2.2).toFixed(3)}) translate(-55 -91)`);
+        if (t > nextEmber) {
+          nextEmber = t + 0.18 + Math.random() * 0.35;
+          const c = el('circle', 'c-f'); c.setAttribute('r', f(1.8 + Math.random() * 2.4)); em.appendChild(c);
+          embers.push({ c, x: 50 + Math.random() * 14, y: 20, vx: (Math.random() - 0.5) * 30, vy: -40 - Math.random() * 40, born: t, life: 0.7 + Math.random() * 0.6 });
+        }
+        for (let i = embers.length - 1; i >= 0; i--) {
+          const e = embers[i], u = (t - e.born) / e.life;
+          e.vx += Math.sin(t * 7 + i) * 60 * dt; e.x += e.vx * dt; e.y += e.vy * dt;
+          e.c.setAttribute('cx', f(e.x)); e.c.setAttribute('cy', f(e.y)); e.c.style.opacity = String(Math.max(0, 1 - u));
+          if (u >= 1) { e.c.remove(); embers.splice(i, 1); }
+        }
+        return on || embers.length > 0;
+      };
+      watch(s, () => { on = true; run(tick); }, () => { on = false; }, { rootMargin: '60px 0px' });
+    }
+
+    // ---- FlashAttention: a lightning bolt strikes out of a little cloud, then hangs in the sky ---------
+    const fa = document.querySelector('#oss-flashattention .repo-head .logo');
+    if (fa) {
+      const bolt = 'M57.1 10Q69 9.3 80.8 10L80.3 9.5Q70.8 28.3 60.6 46.8L60 46Q71.4 45.5 82.8 46L82.5 45.3Q60.8 74.2 39.6 103.5L39.8 103.8Q46 81.9 52.3 60L52.9 61Q41.3 60.6 29.7 61L30.7 61.6Q44.2 35.2 58.4 9.2';
+      let cloud = ''; [[38, 6, 12], [56, 0, 15], [76, 6, 12], [57, 10, 14]].forEach(([cx, cy, r], k) => { cloud += `<path d="M${f(cx - r)} ${f(cy + 4)}A${r} ${r * 0.8} 0 0 1 ${f(cx + r)} ${f(cy + 4)}" transform="translate(0 -14)"/>`; });
+      const s = el('svg', 'zap', `<g class="cl">${cloud}<path d="M26 -6Q56 -2 88 -6"/></g><path class="bolt" pathLength="1" d="${bolt}"/><g class="spk"><path d="M36 106l-9 6M40 108l1 9M44 105l10 5"/></g>`);
+      s.setAttribute('viewBox', '0 -26 112 140'); s.setAttribute('aria-hidden', 'true');
+      fa.after(s); fa.classList.add('replaced');
+      const b = s.querySelector('.bolt'), cl = s.querySelector('.cl'), spk = s.querySelector('.spk');
+      let on = false, next = 0, t0 = -9;
+      const tick = (t) => {
+        if (t > next) { t0 = t; next = t + 2.4 + Math.random() * 2.2; }
+        const u = t - t0;
+        const draw = Math.min(1, u / 0.14);                                   // the strike draws down fast
+        const flash = u < 0.5 ? (Math.sin(u * 60) > 0 ? 1 : 0.35) : 1;       // and flickers
+        const hang = u < 1.2 ? 1 : Math.max(0.22, 1 - (u - 1.2) * 0.9);      // then hangs faintly in the sky
+        b.style.strokeDashoffset = String(1 - draw); b.style.opacity = String(flash * hang);
+        spk.style.opacity = String(u > 0.12 && u < 0.6 ? 1 - (u - 0.12) / 0.48 : 0);
+        cl.setAttribute('transform', `translate(${f(Math.sin(t * 0.9) * 3)} ${f(Math.sin(t * 1.4) * 1.2 + (u < 0.25 ? Math.sin(u * 90) * 1.5 : 0))})`);
+        return on;
+      };
+      watch(s, () => { on = true; run(tick); }, () => { on = false; }, { rootMargin: '60px 0px' });
+    }
+
+    // ---- vLLM: the V is a fountain of tokens, shot up and caught again (continuous batching) -----------
+    const vl = document.querySelector('#oss-vllm .repo-head .logo');
+    if (vl) {
+      const s = el('svg', 'vfount', `<path d="M17 16Q33 54 50.5 94"/><path d="M50 94Q68 55 90 13"/><path class="thin" d="M30 18Q41 45 51 70"/><g class="tk"></g>`);
+      s.setAttribute('viewBox', '0 0 112 112'); s.setAttribute('aria-hidden', 'true');
+      vl.after(s); vl.classList.add('replaced');
+      const tk = s.querySelector('.tk'), toks = [];
+      let on = false, next = 0;
+      const tick = (t, dt) => {
+        if (t > next && on) {
+          next = t + 0.16 + Math.random() * 0.2;
+          const c = el('circle', 'c-f'); c.setAttribute('r', f(3.2 + Math.random() * 2.2)); tk.appendChild(c);
+          toks.push({ c, x: 51 + (Math.random() - 0.5) * 6, y: 78, vx: (Math.random() - 0.5) * 110, vy: -230 - Math.random() * 120, born: t });
+        }
+        for (let i = toks.length - 1; i >= 0; i--) {
+          const k = toks[i];
+          k.vy += 420 * dt; k.x += k.vx * dt; k.y += k.vy * dt;
+          const fall = k.vy > 0 && k.y > 40, op = fall ? Math.max(0, 1 - (k.y - 40) / 40) : 1;
+          k.c.setAttribute('cx', f(k.x)); k.c.setAttribute('cy', f(k.y)); k.c.style.opacity = String(op);
+          if (op <= 0 || t - k.born > 3) { k.c.remove(); toks.splice(i, 1); }
+        }
+        return on || toks.length > 0;
+      };
+      watch(s, () => { on = true; run(tick); }, () => { on = false; }, { rootMargin: '60px 0px' });
+    }
+  }
+</script>
+
+<style is:global>
+  .mis.confetti { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; overflow: visible; color: var(--text); }
+  .mis path, .jstamp path, .tokens circle, .bird path, .gyro path, .flame path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  :is(.mis, .jstamp, .tokens, .bird, .gyro, .flame, .zap, .vfount) .c-f { fill: currentColor; stroke: none; }
+  .fig-wins.pokeable { cursor: pointer; }
+  /* judging stamps */
+  #hack-judging .rows > li { position: relative; padding-right: 2.4rem; }
+  .jstamp { position: absolute; right: .15rem; top: .55rem; width: 1.7rem; height: 1.7rem; overflow: visible; color: var(--text); opacity: 0; pointer-events: none; }
+  .jstamp .c-f { opacity: .92; }
+  .jstamp .sp { stroke-width: 1.2; }
+  li.stamped .jstamp { animation: stamp .5s cubic-bezier(.3, 1.6, .5, 1) forwards; }
+  @keyframes stamp { 0% { opacity: 0; transform: scale(2.6) rotate(-35deg); } 55% { opacity: 1; transform: scale(.82) rotate(9deg); } 100% { opacity: 1; transform: scale(1) rotate(-6deg); } }
+  /* token streams */
+  #open-source .oss-repo { position: relative; }
+  .tokens { position: absolute; width: 6px; overflow: visible; pointer-events: none; color: var(--text); }
+  /* hummingbird */
+  .bird { position: absolute; left: 0; top: 0; width: 46px; height: 39px; overflow: visible; pointer-events: none; z-index: 2; color: var(--text); will-change: transform; }
+  .bird .c-b { fill: var(--bg); stroke: none; }
+  .bird .w { fill: var(--bg); stroke-width: 1.3; }
+  .bird .ghost { opacity: .35; }
+  #oss-humming.bird-out .repo-head .logo { visibility: hidden; }
+  /* gyroscope and flame take the logos' place */
+  .repo-head .logo.replaced { display: none; }
+  .gyro { display: inline-block; position: relative; width: 2.7rem; height: 2.7rem; margin: -.35rem .35rem -.35rem -.25rem; vertical-align: middle; perspective: 160px; color: var(--text); }
+  .gy-tilt { position: absolute; inset: 0; transform-style: preserve-3d; }
+  .gy-tilt > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .gy-gimbal { transform: rotateY(90deg); }
+  .gyro .thin { stroke-width: 1.1; }
+  .flame { display: inline-block; width: 2.1rem; height: 2.1rem; margin-right: .45rem; vertical-align: middle; overflow: visible; color: var(--text); }
+  .flame path { stroke-width: 3.4; }
+  .zap, .vfount { display: inline-block; width: 2.3rem; height: 2.3rem; margin-right: .35rem; vertical-align: middle; overflow: visible; color: var(--text); }
+  .zap path, .vfount path { fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+  .zap .cl path { stroke-width: 3; }
+  .zap .bolt { stroke-dasharray: 1 1.2; }
+  .zap .spk path { stroke-width: 2.6; }
+  .vfount .thin { stroke-width: 2.4; }
+  .vfount .c-f { fill: currentColor; stroke: none; }
+  @media print { .mis, .bird, .tokens { display: none; } }
+</style>
