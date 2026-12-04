@@ -211,38 +211,6 @@
       if (fig) { fig.classList.add('pokeable'); fig.addEventListener('click', go); }
     }
 
-    // ---- tokens streaming down the line beside each repository's list -----------------------------
-    const lists = [...document.querySelectorAll('#open-source .oss-repo > .contribs')];
-    if (lists.length) {
-      const GAP = 38, streams = lists.map((ol) => {
-        const s = el('svg', 'tokens'); s.setAttribute('aria-hidden', 'true'); ol.parentNode.appendChild(s);
-        return { ol, s, dots: [], hgt: 0, on: false };
-      });
-      const lay = () => streams.forEach((st) => {
-        st.hgt = st.ol.offsetHeight;
-        st.s.style.cssText = `top:${st.ol.offsetTop}px;left:${st.ol.offsetLeft - 3}px;height:${st.hgt}px`;
-        const n = Math.max(2, Math.floor(st.hgt / GAP));
-        while (st.dots.length < n) { const c = el('circle', 'c-f'); c.setAttribute('r', '1.9'); st.s.appendChild(c); st.dots.push(c); }
-        while (st.dots.length > n) st.dots.pop().remove();
-      });
-      lay(); new ResizeObserver(lay).observe(document.getElementById('open-source'));
-      let off = 0;
-      const tick = (t, dt) => {
-        off += (16 + Math.min(sv, 4000) * 0.22) * dt;
-        let any = false;
-        for (const st of streams) {
-          if (!st.on) continue; any = true;
-          st.dots.forEach((c, k) => {
-            const y = (k * GAP + off) % st.hgt, x = 3 + Math.sin(y * 0.045 + k) * 1.1;
-            const fade = Math.min(1, y / 30, (st.hgt - y) / 30);
-            c.setAttribute('cx', f(x)); c.setAttribute('cy', f(y)); c.style.opacity = String(Math.max(0, fade) * 0.85);
-          });
-        }
-        return any;
-      };
-      streams.forEach((st) => watch(st.ol, () => { st.on = true; run(tick); }, () => { st.on = false; }, { rootMargin: '80px 0px' }));
-    }
-
     // ---- a hummingbird around the Humming section -----------------------------------------------------
     const hum = document.getElementById('oss-humming');
     if (hum) {
@@ -276,30 +244,24 @@
         wings[0].setAttribute('transform', `translate(2 -6) scale(1 ${k2.toFixed(2)}) translate(-2 6)`);
         return active || Math.hypot(vx, vy) > 2;
       };
+      hum.__chase = (cx, cy) => { tx = cx; ty = cy; until = performance.now() / 1000 + 0.9; };
+      hum.__pos = () => [x, y];
       watch(hum, () => { if (active) return; active = true; hum.classList.add('bird-out'); until = 0; run(tick); }, () => { active = false; [tx, ty] = home(); until = 1e9; }, { threshold: 0.15 });
     }
 
-    // ---- PyTorch: a gyroscope; the ball skates around inside the spinning ring -------------------------
+    // ---- PyTorch: its ring, with the dot turned into an eye that watches the balls go by -----------------
     const pt = document.querySelector('#oss-pytorch .repo-head .logo');
     if (pt) {
-      const gy = document.createElement('span'); gy.className = 'gyro'; gy.setAttribute('aria-hidden', 'true');
-      gy.innerHTML = `<span class="gy-tilt"><svg class="gy-gimbal" viewBox="-20 -20 40 40"><path class="thin" d="${wobbleRing(17.5, 70)}"/></svg><svg class="gy-ring" viewBox="-20 -20 40 40"><path d="${wobbleRing(15, 10, -1.05, 4.9)}"/><path class="thin" d="${wobbleRing(11.5, 50, 0.3, 2.6, 16)}"/><path class="thin" d="M-3 0L3 0M0 -3L0 3"/></svg><svg class="gy-ball" viewBox="-20 -20 40 40"><circle class="c-f" r="2.7"/></svg></span>`;
-      pt.after(gy); pt.classList.add('replaced');
-      const tilt = gy.querySelector('.gy-tilt'), ring = gy.querySelector('.gy-ring'), ball = gy.querySelector('.gy-ball circle');
-      let ph = 0, spin = 0, th = 0.5, w = 0, on = false;
-      const tick = (t, dt) => {
-        ph += 1.1 * dt; spin += 720 * dt;
-        const a = 30 * Math.cos(ph), b = 30 * Math.sin(ph);
-        tilt.style.transform = `rotateX(${f(a)}deg) rotateY(${f(b)}deg)`;
-        ring.style.transform = `rotateZ(${f(spin % 360)}deg)`;
-        gy.style.transform = `translate(${f(Math.sin(t * 0.7) * 5)}px, ${f(Math.sin(t * 1.13) * 3)}px)`;
-        // the ball slides toward the low side of the tilted ring; the spin drags it along a little
-        const low = ph + Math.PI / 2;
-        w += (-14 * Math.sin(th - low) - 0.9 * w + 2.2) * dt; th += w * dt;
-        ball.setAttribute('cx', f(Math.cos(th) * 12.4)); ball.setAttribute('cy', f(Math.sin(th) * 12.4));
-        return on;
+      const s2 = el('svg', 'ptlogo', `<path d="${wobbleRing(13, 10, -0.95, 4.75, 36)}"/><path class="thin" d="${wobbleRing(9.5, 60, 0.4, 2.4, 14)}"/><circle class="c-f pupil" r="3.1" cx="0" cy="-2"/>`);
+      s2.setAttribute('viewBox', '-20 -20 40 40'); s2.setAttribute('aria-hidden', 'true');
+      pt.after(s2); pt.classList.add('replaced');
+      const pupil = s2.querySelector('.pupil');
+      let ex = 0, ey = -2;
+      s2.__look = (ang, t) => {
+        const tx = ang == null ? Math.sin(t * 0.7) * 3 : Math.cos(ang) * 6, ty = ang == null ? Math.sin(t * 1.1) * 2 - 1 : Math.sin(ang) * 6;
+        ex += (tx - ex) * 0.12; ey += (ty - ey) * 0.12;
+        pupil.setAttribute('cx', f(ex)); pupil.setAttribute('cy', f(ey));
       };
-      watch(gy, () => { on = true; run(tick); }, () => { on = false; }, { rootMargin: '60px 0px' });
     }
 
     // ---- FlashInfer: the flame flickers and throws embers ----------------------------------------------
@@ -343,7 +305,7 @@
       const b = s.querySelector('.bolt'), cl = s.querySelector('.cl'), spk = s.querySelector('.spk');
       let on = false, next = 0, t0 = -9;
       const tick = (t) => {
-        if (t > next) { t0 = t; next = t + 2.4 + Math.random() * 2.2; }
+        if (t > next) { t0 = t; next = t + 7 + Math.random() * 5; }
         const u = t - t0;
         const draw = Math.min(1, u / 0.14);                                   // the strike draws down fast
         const flash = u < 0.5 ? (Math.sin(u * 60) > 0 ? 1 : 0.35) : 1;       // and flickers
@@ -353,33 +315,84 @@
         cl.setAttribute('transform', `translate(${f(Math.sin(t * 0.9) * 3)} ${f(Math.sin(t * 1.4) * 1.2 + (u < 0.25 ? Math.sin(u * 90) * 1.5 : 0))})`);
         return on;
       };
+      s.__strike = () => { t0 = performance.now() / 1000; next = t0 + 7 + Math.random() * 5; };
       watch(s, () => { on = true; run(tick); }, () => { on = false; }, { rootMargin: '60px 0px' });
     }
 
-    // ---- vLLM: the V is a fountain of tokens, shot up and caught again (continuous batching) -----------
+    // ---- vLLM: the V (the relay below serves balls out of it) ----------------------------------------
     const vl = document.querySelector('#oss-vllm .repo-head .logo');
     if (vl) {
-      const s = el('svg', 'vfount', `<path d="M17 16Q33 54 50.5 94"/><path d="M50 94Q68 55 90 13"/><path class="thin" d="M30 18Q41 45 51 70"/><g class="tk"></g>`);
-      s.setAttribute('viewBox', '0 0 112 112'); s.setAttribute('aria-hidden', 'true');
-      vl.after(s); vl.classList.add('replaced');
-      const tk = s.querySelector('.tk'), toks = [];
-      let on = false, next = 0;
-      const tick = (t, dt) => {
-        if (t > next && on) {
-          next = t + 0.16 + Math.random() * 0.2;
-          const c = el('circle', 'c-f'); c.setAttribute('r', f(3.2 + Math.random() * 2.2)); tk.appendChild(c);
-          toks.push({ c, x: 51 + (Math.random() - 0.5) * 6, y: 78, vx: (Math.random() - 0.5) * 110, vy: -230 - Math.random() * 120, born: t });
-        }
-        for (let i = toks.length - 1; i >= 0; i--) {
-          const k = toks[i];
-          k.vy += 420 * dt; k.x += k.vx * dt; k.y += k.vy * dt;
-          const fall = k.vy > 0 && k.y > 40, op = fall ? Math.max(0, 1 - (k.y - 40) / 40) : 1;
-          k.c.setAttribute('cx', f(k.x)); k.c.setAttribute('cy', f(k.y)); k.c.style.opacity = String(op);
-          if (op <= 0 || t - k.born > 3) { k.c.remove(); toks.splice(i, 1); }
-        }
-        return on || toks.length > 0;
+      const s3 = el('svg', 'vfount', `<path d="M17 16Q33 54 50.5 94"/><path d="M50 94Q68 55 90 13"/><path class="thin" d="M30 18Q41 45 51 70"/>`);
+      s3.setAttribute('viewBox', '0 0 112 112'); s3.setAttribute('aria-hidden', 'true');
+      vl.after(s3); vl.classList.add('replaced');
+    }
+
+    // ---- the open-source relay: vLLM's V serves balls; they roll down beside its list into
+    // FlashAttention's cloud, which strikes and lets them fall as rain past FlashInfer and Humming
+    // (the hummingbird drinks a few) into PyTorch, which watches them go round its ring before they
+    // float off into the sky --------------------------------------------------------------------------
+    const sec = document.getElementById('open-source');
+    const vEl = sec && sec.querySelector('.vfount'), zEl = sec && sec.querySelector('.zap'), pEl = sec && sec.querySelector('.ptlogo');
+    const humEl = document.getElementById('oss-humming');
+    if (sec && vEl && zEl && pEl) {
+      const layer = el('svg', 'relay'); layer.setAttribute('aria-hidden', 'true'); sec.appendChild(layer);
+      let geo = null;
+      const measure = () => {
+        const sr = sec.getBoundingClientRect();
+        const c = (e) => { const r = e.getBoundingClientRect(); return [r.left - sr.left + r.width / 2, r.top - sr.top + r.height / 2, r.width / 2, r.top - sr.top, r.bottom - sr.top, r.left - sr.left]; };
+        geo = { v: c(vEl), z: c(zEl), p: c(pEl), hb: humEl ? c(humEl) : null };
+        layer.setAttribute('width', String(sec.offsetWidth)); layer.setAttribute('height', String(sec.offsetHeight));
       };
-      watch(s, () => { on = true; run(tick); }, () => { on = false; }, { rootMargin: '60px 0px' });
+      new ResizeObserver(() => { geo = null; }).observe(sec);
+      const P = [];
+      let lastEmit = 0, charge = 0, lastStrike = 0, on = false;
+      const ball = () => { const c = el('circle', 'c-f'); c.setAttribute('r', f(2.8 + Math.random() * 1.4)); layer.appendChild(c); return c; };
+      const tick = (t, dt) => {
+        if (!geo) measure();
+        const [vx0, vy0] = geo.v, [zx, zy, zr] = geo.z, [px, py, pr] = geo.p;
+        if (on && t - lastEmit > 0.7 && P.length < 40) {
+          lastEmit = t;
+          P.push({ s: 'shot', c: ball(), x: vx0 + (Math.random() - 0.5) * 6, y: vy0 - 8, vx: 20 + Math.random() * 50, vy: -190 - Math.random() * 90, ph: Math.random() * 6 });
+        }
+        // the cloud strikes once it has caught a few, and lets them out as rain
+        if (charge >= 3 || (charge > 0 && t - lastStrike > 3.5)) {
+          charge = 0; lastStrike = t; if (zEl.__strike) zEl.__strike();
+          for (let i = 0; i < 6; i++) { const d = el('path', 'drop'); layer.appendChild(d); P.push({ s: 'rain', c: d, x: zx + (Math.random() - 0.5) * 34, y: zy + zr * 0.8 + Math.random() * 14, vy: 150 + Math.random() * 110, vx: (Math.random() - 0.5) * 16 }); }
+        }
+        const bird = humEl && humEl.__pos ? humEl.__pos() : null, hb = geo.hb;
+        for (let i = P.length - 1; i >= 0; i--) {
+          const b = P[i];
+          if (b.s === 'shot') { b.vy += 520 * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.vy > 0 && b.y > vy0 + 24) b.s = 'roll'; }
+          else if (b.s === 'roll') {
+            b.ph += 2.2 * dt; b.y += 150 * dt; b.x += (zx + Math.sin(b.ph) * 5 - b.x) * Math.min(1, 1.8 * dt);
+            if (b.y >= zy - zr * 1.1) { b.c.remove(); P.splice(i, 1); charge++; continue; }
+          } else if (b.s === 'rain') {
+            b.y += b.vy * dt; b.vy = Math.min(320, b.vy + 60 * dt); b.vx += ((px - b.x) * 0.5 - b.vx * 0.6) * dt; b.x += b.vx * dt;
+            // the hummingbird darts over and drinks a few drops on their way down
+            if (bird && hb && b.y > hb[3] && b.y < hb[4]) {
+              const bx = bird[0] + hb[5], by = bird[1] + hb[3];
+              if (!b.seen) { b.seen = true; if (Math.random() < 0.45) { b.chased = true; humEl.__chase(b.x - hb[5] + 6, b.y - hb[3] + 70); } }
+              if (b.chased && Math.hypot(b.x - bx, b.y - by) < 22) { b.c.remove(); P.splice(i, 1); continue; }
+            }
+            if (b.y >= py - pr * 0.8) { b.s = 'orbit'; b.a = Math.atan2(b.y - py, b.x - px); b.turn = 0; b.c.remove(); b.c = ball(); }
+          } else if (b.s === 'orbit') {
+            b.a += 6.5 * dt; b.turn += 6.5 * dt; b.x = px + Math.cos(b.a) * pr * 0.66; b.y = py + Math.sin(b.a) * pr * 0.66;
+            if (b.turn > Math.PI * 2.3) { b.s = 'rise'; b.vy = -50; b.life = 0; }
+          } else if (b.s === 'rise') {
+            b.life += dt; b.vy -= 40 * dt; b.y += b.vy * dt; b.x += Math.sin(b.life * 4 + i) * 12 * dt;
+            b.c.style.opacity = String(Math.max(0, 1 - b.life / 1.5));
+            if (b.life > 1.5) { b.c.remove(); P.splice(i, 1); continue; }
+          }
+          if (b.s === 'rain') b.c.setAttribute('d', `M${f(b.x - b.vx * 0.02)} ${f(b.y - 10)}L${f(b.x)} ${f(b.y)}`);
+          else { b.c.setAttribute('cx', f(b.x)); b.c.setAttribute('cy', f(b.y)); }
+        }
+        // PyTorch keeps an eye on the nearest one
+        let best = null, bd = 1e9;
+        for (const b of P) { const d = Math.hypot(b.x - px, b.y - py); if (d < bd) { bd = d; best = b; } }
+        if (pEl.__look) pEl.__look(best && bd < 800 ? Math.atan2(best.y - py, best.x - px) : null, t);
+        return on || P.length > 0;
+      };
+      watch(sec, () => { on = true; geo = null; run(tick); }, () => { on = false; }, { rootMargin: '200px 0px' });
     }
   }
 </script>
@@ -449,5 +462,13 @@
   .mag-rim .thin { stroke-width: 1.2; opacity: .6; }
   .fig-judge-lens.lens-out .lens { opacity: 0; transition: opacity .2s; }
   .fig-judge-lens.pokeable { cursor: pointer; }
-  @media print { .mis, .bird, .tokens { display: none; } }
+  .ptlogo { display: inline-block; width: 2.7rem; height: 2.7rem; margin: -.35rem .3rem -.35rem -.25rem; vertical-align: middle; overflow: visible; color: var(--text); }
+  .ptlogo path { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+  .ptlogo .thin { stroke-width: 1.1; }
+  .ptlogo .c-f { fill: currentColor; stroke: none; }
+  #open-source { position: relative; }
+  .relay { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 1; color: var(--text); }
+  .relay .c-f { fill: currentColor; }
+  .relay .drop { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  @media print { .mis, .bird, .tokens, .relay { display: none; } }
 </style>
