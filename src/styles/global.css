@@ -854,3 +854,6 @@ html.night { --rule-h: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2
 @keyframes jl-star { 0%, 73% { opacity: 0; transform: scale(.2) rotate(-40deg); } 77% { opacity: 1; transform: scale(1.3) rotate(10deg); } 81%, 93% { opacity: 1; transform: scale(1) rotate(0); } 99%, 100% { opacity: 0; transform: scale(1); } }
 @keyframes jl-pick { 0%, 73% { transform: none; } 78%, 93% { transform: translateY(-5px) rotate(-2deg); } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .fig-judge-lens .star { opacity: 1; } }
+
+/* selecting text inverts it, like the hover: ink behind, page colour for the letters */
+::selection { background: var(--text); color: var(--bg); text-shadow: none; }
