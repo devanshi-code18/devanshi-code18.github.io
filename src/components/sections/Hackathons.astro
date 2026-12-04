@@ -1,7 +1,6 @@
 ---
 import { SITE } from '../../site.js';
 import Figure from '../Figure.astro';
-import InkFig from '../InkFig.astro';
 // Hackathons: wins, then judging; one row per event (event first, result after it, then one line).
 const sponsors = (r) => [r.teams && `Judged ${r.teams} teams`, r.sponsors && `Sponsored by ${r.sponsors.join(' and ')}`].filter(Boolean).join(' · ');
 ---
@@ -22,7 +21,7 @@ const sponsors = (r) => [r.teams && `Judged ${r.teams} teams`, r.sponsors && `Sp
     </div>
   </div>
   <div class="fig-list fig-list-next hack-group" id="hack-judging">
-    <InkFig name="judge" label="A laptop demo and a score sheet being ticked." />
+    <Figure name="judge-lens" label="A magnifying glass looks over three projects; one gets a star." />
     <div>
       <h3 class="label">Judging</h3>
       <ul class="rows">
