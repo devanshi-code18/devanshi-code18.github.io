@@ -105,6 +105,8 @@
       if (altDot) { altDot.setAttribute('cx', (p * AW).toFixed(1)); altDot.setAttribute('cy', altY(p).toFixed(1)); }
       const pt = 0.26 + (W < 700 ? 0.06 : 0) + arrive * 0.2 - myS * 0.08;   // looking down at the ground; the horizon sits above the screen
       const ct = Math.cos(th), st = Math.sin(th), cp = Math.cos(pt), sp = Math.sin(pt);
+      const boil = moving ? Math.floor(now / 170) % 3 : 0;
+      const hj = (X, Y, k) => { const n = Math.sin(Math.round(X * 8) * 127.1 + Math.round(Y * 8) * 311.7 + (k + boil * 3) * 74.7) * 43758.5453; return n - Math.floor(n) - 0.5; };
       const F = Math.max(W, H) * 0.6, ox = W * (W >= 1024 ? 0.58 : 0.5), oy = H * 0.56;
       const R = 15 + arrive * 9, step = 0.5, sub = 0.25 + arrive * 0.1;
       const proj = (X, Y) => {
@@ -112,7 +114,8 @@
         const xr = dx * ct - dy * st, yr = dx * st + dy * ct;
         const depth = yr * cp - dz * sp, up = yr * sp + dz * cp;
         if (depth < 0.35) return null;
-        return [ox + (xr / depth) * F, oy - (up / depth) * F, depth];
+        const jx = hj(X, Y, 1) * 1.1, jy = hj(X, Y, 2) * 1.1;   // a little pen wobble per point
+        return [ox + (xr / depth) * F + jx, oy - (up / depth) * F + jy, depth];
       };
       for (let b = 0; b < buckets.length; b++) buckets[b] = new Path2D();
       const fog = (d) => sm(0.4, 1.8, d) * (1 - sm(R * 0.35, R * 0.9, d));   // far lines fade out
