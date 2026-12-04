@@ -15,11 +15,12 @@
     const el = (tag, cls, html) => { const e = document.createElementNS(NS, tag); if (cls) e.setAttribute('class', cls); if (html) e.innerHTML = html; return e; };
     // one animation loop for everything; each piece adds a tick that returns false when it is done
     const ticks = new Set();
-    let raf = 0, last = 0, lastY = scrollY, sv = 0;
+    let raf = 0, last = 0, lastY = scrollY, sv = 0, vs = 0, acc = 0;
     const loop = (now) => {
       const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
       const dy = scrollY - lastY; lastY = scrollY;
       sv = sv * 0.88 + (Math.abs(dy) / Math.max(dt, 0.008)) * 0.12;   // scroll speed, px/s
+      const v = dy / Math.max(dt, 0.008); acc = (v - vs) * 0.25; vs = vs * 0.75 + v * 0.25;   // signed, and how fast it changes
       for (const fn of [...ticks]) if (fn(now / 1000, dt) === false) ticks.delete(fn);
       raf = ticks.size ? requestAnimationFrame(loop) : 0;
       if (!raf) last = 0;
@@ -30,7 +31,7 @@
     const wobbleRing = (r, k, a0 = 0, a1 = Math.PI * 2, n = 40) => { let d = ''; for (let i = 0; i <= n; i++) { const t = a0 + ((a1 - a0) * i) / n, rr = r * (1 + rnd(k + i) * 0.05); d += `${i ? 'L' : 'M'}${f(Math.cos(t) * rr)} ${f(Math.sin(t) * rr)}`; } return d; };
 
     // ---- confetti from the wins podium ------------------------------------------------------------
-    const podium = document.querySelector('.fig-wins');
+    const podium = document.querySelector('.fig-wins-blocks, .fig-wins');
     if (podium) {
       const layer = el('svg', 'mis confetti'); layer.setAttribute('aria-hidden', 'true'); document.body.appendChild(layer);
       const shapes = [
@@ -55,7 +56,7 @@
         return bits.length > 0;
       };
       const burst = () => {
-        const r = podium.getBoundingClientRect(), cx = r.left + r.width * 0.5, cy = r.top + r.height * 0.4, t = performance.now() / 1000;
+        const r = podium.getBoundingClientRect(), cx = r.left + r.width * 0.38, cy = r.top + r.height * 0.12, t = performance.now() / 1000;
         for (let i = 0; i < 44; i++) {
           const g = el('g', '', shapes[i % shapes.length](2.6 + Math.random() * 3.4)); layer.appendChild(g);
           const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4, sp = 300 + Math.random() * 360;
@@ -63,10 +64,95 @@
         }
         run(tick);
       };
-      let fired = false;
-      watch(podium, () => { if (!fired) { fired = true; setTimeout(burst, 300); } }, null, { threshold: 0.6 });
-      podium.classList.add('pokeable');
-      podium.addEventListener('click', burst);
+      podium.__burst = burst;
+      if (!podium.classList.contains('fig-wins-blocks')) {
+        let fired = false;
+        watch(podium, () => { if (!fired) { fired = true; setTimeout(burst, 300); } }, null, { threshold: 0.6 });
+        podium.classList.add('pokeable');
+        podium.addEventListener('click', burst);
+      }
+    }
+
+    // ---- wins: a flag planted on a summit, waving in the wind (harder while you scroll) ---------------
+    const peakFig = document.querySelector('.fig-wins-peak');
+    if (peakFig) {
+      const cloth = peakFig.querySelector('.cloth'), clothLine = peakFig.querySelector('.cloth-line');
+      const PX = 96, PY = 30, LEN = 46, HT = 26;          // where the flag meets the pole, and its size
+      let on = false, gustF = 0;
+      const tick = (t, dt) => {
+        gustF = gustF * 0.96 + Math.min(1.5, sv / 900) * 0.04;
+        const amp = 2.2 + gustF * 4, sp = 6 + gustF * 5;
+        const top = [], bot = [];
+        for (let i = 0; i <= 12; i++) {
+          const u = i / 12, x = PX + u * LEN * (1 - 0.08 * Math.sin(t * 1.7)), w = Math.sin(u * 5 - t * sp) * amp * u + Math.sin(u * 9 - t * sp * 1.6) * amp * 0.35 * u;
+          top.push([x, PY + w - u * 2]); bot.push([x - u * 2, PY + HT + w * 1.1 - u * (4 - gustF * 3)]);
+        }
+        const d = 'M' + top.map(([x, y]) => `${f(x)} ${f(y)}`).join('L') + 'L' + bot.reverse().map(([x, y]) => `${f(x)} ${f(y)}`).join('L') + 'Z';
+        cloth.setAttribute('d', d); clothLine.setAttribute('d', d);
+        return on;
+      };
+      watch(peakFig, () => { on = true; run(tick); }, () => { on = false; }, { rootMargin: '80px 0px' });
+    }
+    // ---- wins: the podium blocks; the ball bounces, confetti pops, the blocks topple like dominoes
+    // and the ball rolls away; then they stack back up and the ball drops on top again ---------------
+    const blkFig = document.querySelector('.fig-wins-blocks');
+    if (blkFig) {
+      const S = 22, G = 138;
+      const blks = [...blkFig.querySelectorAll('.blk')].map((g) => ({ g, x: +g.dataset.x, y: +g.dataset.y, c: +g.dataset.c, r: +g.dataset.r }));
+      // the order they fall in: left column first, top block first, then on along the row
+      blks.sort((a, b) => a.c - b.c || b.r - a.r);
+      blks.forEach((b, i) => { b.fx = 8 + i * 26; b.t0 = 0.75 + i * 0.14; });
+      const blob = blkFig.querySelector('.blob'), bx = +blob.dataset.x, by = +blob.dataset.y;
+      let t0 = -1, busy = false;
+      const ease = (u) => u * u, out = (u) => 1 - (1 - u) * (1 - u);
+      const place = (b, u) => {
+        // tip over the bottom-right corner while that corner drops to the ground and slides along it
+        const a = 90 * Math.pow(u, 1.4), px0 = b.x + S, py0 = b.y + S;
+        const px = px0 + (b.fx - px0) * out(u), py = py0 + (G - py0) * ease(u) - Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.85) / 0.15))) * 3;
+        b.g.setAttribute('transform', `translate(${f(px)} ${f(py)}) rotate(${f(a)}) translate(${-S} ${-S})`);
+      };
+      const tick = (t) => {
+        const T = t - t0, back = T > 3.6;
+        blks.forEach((b, i) => {
+          const u = back ? Math.max(0, 1 - (T - 3.6 - (blks.length - 1 - i) * 0.1) / 0.45) : Math.min(1, Math.max(0, (T - b.t0) / 0.5));
+          place(b, back ? out(u) : u);
+        });
+        // the ball: a bounce, then it falls with the middle stack and rolls off to the right; back on top at the end
+        let x = bx, y = by, sx = 1, sy = 1, rot = 0;
+        if (T < 0.6) { const h = Math.sin((T / 0.6) * Math.PI); y = by - h * 14; sy = T < 0.08 ? 0.75 : 1 + h * 0.08; sx = 2 - sy; }
+        else if (T < 3.6) { const u = Math.min(1, (T - 1.05) / 1.4); if (u > 0) { x = bx + (162 - bx) * out(u); y = by + (G - 7.5 - by) * Math.min(1, ease(u * 1.6)); rot = u * 540; } }
+        else { const u = Math.min(1, (T - 4.4) / 0.7); if (T < 4.4) { x = 162; y = G - 7.5; } else { x = bx; y = by - 70 * (1 - out(u)) + (u > 0.9 ? Math.sin((u - 0.9) * 31) * 2 : 0); } }
+        blob.setAttribute('transform', `translate(${f(x)} ${f(y)}) rotate(${f(rot)}) scale(${sx.toFixed(2)} ${sy.toFixed(2)})`);
+        if (T > 0.42 && !blkFig.__popped) { blkFig.__popped = true; podium && podium.__burst && podium.__burst(); }
+        if (T > 5.3) { busy = false; blks.forEach((b) => b.g.setAttribute('transform', `translate(${b.x} ${b.y})`)); blob.setAttribute('transform', `translate(${bx} ${by})`); return false; }
+        return true;
+      };
+      const play = () => { if (busy) return; busy = true; blkFig.__popped = false; t0 = performance.now() / 1000; run(tick); };
+      let seenOnce = false;
+      watch(blkFig, () => { if (!seenOnce) { seenOnce = true; setTimeout(play, 350); } }, null, { threshold: 0.6 });
+      blkFig.classList.add('pokeable'); blkFig.addEventListener('click', play);
+    }
+    const wrows = [...document.querySelectorAll('#hack-wins .rows > li')];
+    if (wrows.length) {
+      const medals = wrows.map((li, k) => {
+        const s = el('svg', 'medal', `<g class="sw"><path d="M6 0L10.5 15M18 0L13.5 15"/><path class="thin" d="M8 0L12 9.5L16 0"/><circle class="disc" cx="12" cy="22" r="7.4"/><path d="${wobbleRing(7.4, 400 + k * 9, 0, 6.5, 22)}" transform="translate(12 22)"/><path class="thin" d="${wobbleRing(4.2, 500 + k * 9, 0, 6.4, 16)}" transform="translate(12 22)"/></g>`);
+        s.setAttribute('viewBox', '0 0 24 32'); s.setAttribute('aria-hidden', 'true'); li.appendChild(s);
+        const m = { g: s.querySelector('.sw'), th: 0, w: 0, len: 1 + k * 0.18 };
+        li.addEventListener('pointerenter', () => { m.w += (k % 2 ? -1 : 1) * 4.5; run(tick); });
+        return m;
+      });
+      let on = false;
+      const tick = (t, dt) => {
+        let moving = false;
+        for (const m of medals) {
+          // a pendulum on its ribbon, pushed by the scroll's change
+          m.w += (-16 / m.len * Math.sin(m.th) - 1.1 * m.w - acc * 0.0012) * dt; m.th += m.w * dt;
+          m.g.setAttribute('transform', `rotate(${f(m.th * 57.3)} 12 0)`);
+          if (Math.abs(m.w) > 0.01 || Math.abs(m.th) > 0.01) moving = true;
+        }
+        return on || moving;
+      };
+      watch(document.getElementById('hack-wins'), () => { on = true; run(tick); }, () => { on = false; }, { rootMargin: '80px 0px' });
     }
 
     // ---- a star stamped next to each judging row ---------------------------------------------------
@@ -77,8 +163,52 @@
         const s = el('svg', 'jstamp', `<path class="c-f" d="${star(k)}"/><path d="${star(k + 5)}"/><path class="sp" d="M1.5 6l3 2M22.5 3.5l-2.5 3M23 19.5l-3.2-1"/>`);
         s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); li.appendChild(s);
       });
+      // the magnifying glass leaves its drawing and travels down the list, magnifying each event,
+      // and stamps the star once it has looked; click the drawing to send it out again
+      const box = document.getElementById('hack-judging'), list = box.querySelector('.rows'), fig = box.querySelector('.fig-judge-lens');
+      const R = 46, Z = 1.7;
+      const mag = document.createElement('div'); mag.className = 'mag'; mag.setAttribute('aria-hidden', 'true');
+      const view = document.createElement('div'); view.className = 'mag-view';
+      const clone = list.cloneNode(true); clone.classList.add('mag-clone');
+      [clone, ...clone.querySelectorAll('.rv')].forEach((e) => e.classList.remove('rv', 'in'));   // the copy shows at once
+      view.appendChild(clone); mag.appendChild(view);
+      mag.appendChild(el('svg', 'mag-rim', `<path d="${wobbleRing(R - 1, 300, 0.3, 6.6, 48)}" transform="translate(${R} ${R})"/><path class="hdl" d="M${f(R + R * 0.68)} ${f(R + R * 0.68)}L${f(R + R * 1.25)} ${f(R + R * 1.25)}"/><path class="thin" d="M${f(R - 26)} ${f(R - 10)}Q${f(R - 22)} ${f(R - 24)} ${f(R - 8)} ${f(R - 28)}"/>`));
+      box.appendChild(mag);
+      let x = 0, y = 0, vx = 0, vy = 0, tx = 0, ty = 0, step = -1, until = 0, busy = false;
+      const at = (e) => { const b = box.getBoundingClientRect(), r = e.getBoundingClientRect(); return [r.left - b.left, r.top - b.top, r.width, r.height]; };
+      const home = () => { const [l, t, w, h] = at(fig || list); return [l + w * 0.75, t + h * 0.45]; };
+      const aim = (k) => { const a = jrows[k].querySelector('.ac') || jrows[k]; const [l, t, w, h] = at(a); return [l + Math.min(w, 220) * 0.5, t + h * 0.5]; };
+      const draw = () => {
+        mag.style.transform = `translate(${f(x - R)}px, ${f(y - R)}px)`;
+        const [ll, lt] = at(list);
+        clone.style.width = `${list.offsetWidth}px`;
+        // one transform: the point under the lens centre stays under it, magnified around itself
+        clone.style.transformOrigin = `${f(x - ll)}px ${f(y - lt)}px`;
+        clone.style.transform = `translate(${f(ll - (x - R) - 3)}px, ${f(lt - (y - R) - 3)}px) scale(${Z})`;
+      };
+      const tick = (t, dt) => {
+        if (t > until) {
+          if (step >= 0 && step < jrows.length) jrows[step].classList.add('stamped');
+          step++;
+          if (step < jrows.length) { [tx, ty] = aim(step); until = t + 1.25; }
+          else if (step === jrows.length) { [tx, ty] = home(); until = t + 1.1; }
+          else { mag.classList.remove('out'); if (fig) fig.classList.remove('lens-out'); busy = false; return false; }
+        }
+        const ax = (tx - x) * 30 - vx * 10, ay = (ty - y) * 30 - vy * 10;
+        vx += ax * dt; vy += ay * dt; x += vx * dt; y += vy * dt;
+        draw();
+        return true;
+      };
+      const go = () => {
+        if (busy) return; busy = true; step = -1; until = 0;
+        [x, y] = home(); vx = vy = 0; draw();
+        jrows.forEach((li) => li.classList.remove('stamped'));
+        mag.classList.add('out'); if (fig) fig.classList.add('lens-out');
+        setTimeout(() => run(tick), 250);
+      };
       let done = false;
-      watch(document.getElementById('hack-judging'), () => { if (!done) { done = true; jrows.forEach((li, k) => setTimeout(() => li.classList.add('stamped'), 450 + k * 480)); } }, null, { threshold: 0.3 });
+      watch(box, () => { if (!done) { done = true; setTimeout(go, 400); } }, null, { threshold: 0.35 });
+      if (fig) { fig.classList.add('pokeable'); fig.addEventListener('click', go); }
     }
 
     // ---- tokens streaming down the line beside each repository's list -----------------------------
@@ -258,7 +388,7 @@
   .mis.confetti { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; overflow: visible; color: var(--text); }
   .mis path, .jstamp path, .tokens circle, .bird path, .gyro path, .flame path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   :is(.mis, .jstamp, .tokens, .bird, .gyro, .flame, .zap, .vfount) .c-f { fill: currentColor; stroke: none; }
-  .fig-wins.pokeable { cursor: pointer; }
+  .fig-wins.pokeable, .fig-wins-blocks.pokeable { cursor: pointer; }
   /* judging stamps */
   #hack-judging .rows > li { position: relative; padding-right: 2.4rem; }
   .jstamp { position: absolute; right: .15rem; top: .55rem; width: 1.7rem; height: 1.7rem; overflow: visible; color: var(--text); opacity: 0; pointer-events: none; }
@@ -291,5 +421,33 @@
   .zap .spk path { stroke-width: 2.6; }
   .vfount .thin { stroke-width: 2.4; }
   .vfount .c-f { fill: currentColor; stroke: none; }
+  /* the cup */
+  .cup .liq { opacity: .9; }
+  .cup .bub circle { fill: var(--bg); }
+  .figs-js .cup .spark { transform-box: fill-box; transform-origin: center; animation: twinkle 2.6s ease-in-out infinite; animation-delay: calc(var(--k) * .55s); }
+  @keyframes twinkle { 0%, 100% { opacity: .15; transform: scale(.4) rotate(0); } 45% { opacity: 1; transform: scale(1.1) rotate(20deg); } }
+  /* the summit flag */
+  .peak .cloth-line { fill: none; }
+  .figs-js .peak .gust { animation: gust 3.2s ease-in-out infinite; animation-delay: calc(var(--k) * 1.3s); opacity: 0; }
+  @keyframes gust { 0% { opacity: 0; transform: translateX(-10px); } 30% { opacity: .8; } 70% { opacity: .6; } 100% { opacity: 0; transform: translateX(26px); } }
+  /* medals beside the wins */
+  #hack-wins .rows > li { position: relative; padding-right: 2.4rem; }
+  .medal { position: absolute; right: .35rem; top: .1rem; width: 1.35rem; height: 1.8rem; overflow: visible; color: var(--text); pointer-events: none; }
+  .medal path { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+  .medal .thin { stroke-width: 1; }
+  .medal .disc { fill: var(--bg); stroke: none; }
+  /* the travelling magnifying glass */
+  #hack-judging { position: relative; }
+  .mag { position: absolute; left: 0; top: 0; width: 92px; height: 92px; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .3s; }
+  .mag.out { opacity: 1; }
+  .mag-view { position: absolute; inset: 3px; border-radius: 50%; overflow: hidden; background: var(--bg); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent); }
+  .mag-clone { position: absolute; left: 0; top: 0; margin: 0; }
+  .mag-clone .jstamp { display: none; }
+  .mag-rim { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; color: var(--text); }
+  .mag-rim path { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+  .mag-rim .hdl { stroke-width: 5; }
+  .mag-rim .thin { stroke-width: 1.2; opacity: .6; }
+  .fig-judge-lens.lens-out .lens { opacity: 0; transition: opacity .2s; }
+  .fig-judge-lens.pokeable { cursor: pointer; }
   @media print { .mis, .bird, .tokens { display: none; } }
 </style>

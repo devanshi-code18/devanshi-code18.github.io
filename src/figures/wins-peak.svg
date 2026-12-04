@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 172 160" aria-hidden="true" focusable="false" class="ink2 peak">
+<path class="sh" d="M6.6 150.6L29.7 118.6L42.6 126.7L61.3 91.3L74.4 100.7L94.3 51.3L108.4 76.0L119.6 68.4L138.7 104.2L149.5 98.5L166.0 149.6L166 151L6 151Z"/><path d="M6.6 150.6L29.7 118.6L42.6 126.7L61.3 91.3L74.4 100.7L94.3 51.3L108.4 76.0L119.6 68.4L138.7 104.2L149.5 98.5L166.0 149.6"/><path class="sh" d="M84 70L94 52L104 68L99 66L95 72L90 66Z"/><path class="thin" d="M84 70L94 52L104 68L99 66L95 72L90 66Z"/><path class="thin" d="M39.4 132.8Q46.4 124.3 52.8 114.9M51.5 138.9Q58.6 124.8 66.7 110.8M69.7 140.9Q77.3 121.1 84.5 100.7M111.7 133.0Q117.5 112.9 124.4 92.7M127.7 140.9Q132.1 128.0 136.4 114.7"/>
+<path d="M94.0 54.0Q94.4 37.5 95.0 20.6"/><circle class="ink" cx="95" cy="21" r="2.2"/>
+<path class="cloth sh" d="M96 30L142 30L140 56L94 56Z"/><path class="cloth-line" d="M96 30L142 30L140 56L94 56Z"/>
+<path d="M1.0 151.0Q86.0 150.6 171.4 151.0"/>
+<path class="thin gust" style="--k:0" d="M10 40q14 -5 28 0t26 0"/><path class="thin gust" style="--k:1" d="M18 64q10 -4 20 0t18 0"/>
+</svg>
