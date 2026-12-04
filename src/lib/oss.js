@@ -35,7 +35,7 @@ export function cleanTitle(t) {
 export const repoName = (repo) => NAMES[repo] || repo.split('/')[1];
 
 // Hand-drawn logo marks in public/images/logos, by display name.
-const LOGOS = { vLLM: '/images/logos/vllm.png', torchao: '/images/logos/pytorch.png', Humming: '/images/logos/humming.png', FlashAttention: '/images/logos/flashattention.svg', FlashInfer: '/images/logos/flashinfer.svg', 'FlashAttention (vLLM)': '/images/logos/flashattention.svg', 'perf-eval (vLLM)': '/images/logos/vllm.png' };
+const LOGOS = { vLLM: '/images/logos/vllm.png?v=3', torchao: '/images/logos/pytorch.png?v=3', Humming: '/images/logos/humming.png?v=3', FlashAttention: '/images/logos/flashattention.svg?v=3', FlashInfer: '/images/logos/flashinfer.svg?v=3', 'FlashAttention (vLLM)': '/images/logos/flashattention.svg?v=3', 'perf-eval (vLLM)': '/images/logos/vllm.png?v=3' };
 export const repoLogo = (name) => LOGOS[name] || null;
 // Full names shown next to the logos.
 const FULL = { vLLM: 'vLLM', torchao: 'PyTorch (torchao)', Humming: 'Humming' };
