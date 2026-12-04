@@ -132,40 +132,31 @@
       watch(blkFig, () => { if (!seenOnce) { seenOnce = true; setTimeout(play, 350); } }, null, { threshold: 0.6 });
       blkFig.classList.add('pokeable'); blkFig.addEventListener('click', play);
     }
-    // ---- judging: a balance scale; blocks drop onto its pans one at a time and the beam tips,
-    // wobbles and settles as the weight shifts; then it clears and starts over -------------------------
-    const scale = document.querySelector('.fig-judge-scale');
-    if (scale) {
-      const beam = scale.querySelector('.beam'), pans = [scale.querySelector('.pl'), scale.querySelector('.pr')];
-      const loads = pans.map((p) => p.querySelector('.load'));
-      const PIV = [86, 44], ARM = 50;
-      const plan = [[0.6, 0], [1.5, 1], [2.4, 1], [3.5, 0], [4.4, 1]];   // when, which pan
-      let th = 0, w = 0, on = false, t0 = 0, mass = [0, 0], blocks = [];
-      const sq = (k) => { const h = 7 + rnd(k) * 1.5, J = (i) => rnd(k * 9 + i) * 1.2; return `M${f(-h + J(1))} ${f(-h + J(2))}L${f(h + J(3))} ${f(-h + J(4))}L${f(h + J(5))} ${f(h + J(6))}L${f(-h + J(7))} ${f(h + J(8))}Z`; };
-      const tick = (t, dt) => {
-        if (!t0) t0 = t;
-        let T = t - t0;
-        if (T > 7.2) { t0 = t; T = 0; mass = [0, 0]; blocks.forEach((b) => b.g.remove()); blocks = []; }
-        plan.forEach(([at, side], k) => {
-          if (T >= at && !blocks.some((b) => b.k === k)) {
-            const g = el('g', '', `<path class="sh" d="${sq(k)}"/><path d="${sq(k)}"/>`); loads[side].appendChild(g);
-            const n = blocks.filter((b) => b.side === side).length;
-            blocks.push({ g, k, side, y: -90, vy: 0, rest: 72 - n * 15, x: (side ? 136 : 36) + (n % 2 ? 6 : -5), landed: false });
-          }
-        });
-        // a heavier pan sinks; the beam is a damped spring about level
-        w += (-(mass[0] - mass[1]) * 1.4 - 9 * th - 2.2 * w) * dt; th += w * dt; th = Math.max(-0.42, Math.min(0.42, th));
-        beam.setAttribute('transform', `rotate(${f(th * 57.3)} ${PIV[0]} ${PIV[1]})`);
-        // each pan hangs from its end of the beam and stays level
-        [-1, 1].forEach((sg, i) => { const dy = Math.sin(th) * ARM * sg, dx = (Math.cos(th) - 1) * ARM * sg; pans[i].setAttribute('transform', `translate(${f(dx)} ${f(dy)})`); });
-        for (const b of blocks) {
-          if (!b.landed) { b.vy += 900 * dt; b.y += b.vy * dt; if (b.y >= b.rest) { b.y = b.rest; b.landed = true; mass[b.side] += 1; w += (b.side ? -1 : 1) * 0.9; } }
-          const fade = T > 6.4 ? Math.max(0, 1 - (T - 6.4) / 0.6) : 1;
-          b.g.setAttribute('transform', `translate(${f(b.x)} ${f(b.y)}) rotate(${f(b.landed ? (b.k % 2 ? 4 : -3) : b.y * 0.4)})`); b.g.style.opacity = String(fade);
-        }
+    // ---- judging: a tri-fold project board; its wings swing open, then its notes and charts draw in;
+    // now and then the chart redraws; click it to fold it up and open it again ---------------------------
+    const board = document.querySelector('.fig-judge-board');
+    if (board) {
+      const wl = board.querySelector('.wl'), wr = board.querySelector('.wr'), draws = [...board.querySelectorAll('.draw')], chart = board.querySelector('.chart');
+      const back = (u) => { const c = 1.6; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };   // a little overshoot
+      let t0 = -1, on = false, redraw = 0;
+      const set = (k) => {
+        wl.setAttribute('transform', `translate(58 0) scale(${k.toFixed(3)} 1) translate(-58 0)`);
+        wr.setAttribute('transform', `translate(114 0) scale(${k.toFixed(3)} 1) translate(-114 0)`);
+      };
+      const tick = (t) => {
+        if (t0 < 0) t0 = t;
+        const T = t - t0;
+        const k = T < 0.35 ? 0.12 : Math.min(1.08, Math.max(0.12, 0.12 + 0.88 * back(Math.min(1, (T - 0.35) / 0.8))));
+        set(Math.min(1, k) + Math.max(0, k - 1) * 0.5);
+        draws.forEach((d, i) => { const u = Math.min(1, Math.max(0, (T - 1.1 - i * 0.18) / 0.6)); d.style.strokeDashoffset = String(1 - u); });
+        if (T > 3 && t > redraw) { redraw = t + 6 + Math.random() * 4; chart.animate([{ strokeDashoffset: '1' }, { strokeDashoffset: '0' }], { duration: 900, easing: 'ease-out' }); }
         return on;
       };
-      watch(scale, () => { on = true; t0 = 0; run(tick); }, () => { on = false; }, { rootMargin: '60px 0px' });
+      draws.forEach((d) => { d.style.strokeDasharray = '1 1.2'; d.style.strokeDashoffset = '1'; });
+      set(0.12);
+      watch(board, () => { on = true; if (t0 < 0) run(tick); else run(tick); }, () => { on = false; }, { threshold: 0.5 });
+      board.classList.add('pokeable');
+      board.addEventListener('click', () => { t0 = performance.now() / 1000; redraw = 0; });
     }
 
     // ---- a hummingbird around the Humming section -----------------------------------------------------
@@ -302,7 +293,7 @@
   .mis.confetti { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; overflow: visible; color: var(--text); }
   .mis path, .jstamp path, .tokens circle, .bird path, .gyro path, .flame path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   :is(.mis, .jstamp, .tokens, .bird, .gyro, .flame, .zap, .vfount) .c-f { fill: currentColor; stroke: none; }
-  .fig-wins.pokeable, .fig-wins-blocks.pokeable { cursor: pointer; }
+  .fig-wins.pokeable, .fig-wins-blocks.pokeable, .fig-judge-board.pokeable { cursor: pointer; }
   /* judging stamps */
   #hack-judging .rows > li { position: relative; }
   .jstamp { position: absolute; right: .15rem; top: .55rem; width: 1.7rem; height: 1.7rem; overflow: visible; color: var(--text); opacity: 0; pointer-events: none; }

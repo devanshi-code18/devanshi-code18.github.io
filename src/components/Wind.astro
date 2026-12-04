@@ -2,8 +2,8 @@
 // Wind on the home page. Sheets peel off the reviewing stack and the breeze carries them: they
 // tumble and flutter, rise and dip with gusts, and drift across the page until they blow off it.
 // Little inked gust lines streak past now and then; scrolling fast stirs up a stronger gust.
-// The sheets are in the air in front of the page: scrolling only stirs the wind, it never moves
-// them, so each one finishes its journey across. Behind the text, above the terrain.
+// The sheets belong to the page: they scroll with it, and when you scroll back they are where
+// they were, still on their way across. Behind the text, above the terrain.
 // Only runs while the stack is on screen; with reduced motion, nothing blows.
 ---
 <svg class="wind" aria-hidden="true"></svg>
@@ -36,9 +36,7 @@
     // across the page; scrolling fast adds a gust
     const wind = (x, y, t) => {
       const g = 0.5 + 0.35 * Math.sin(t * 0.41) + 0.25 * Math.sin(t * 1.13 + 1.7) + gust;
-      // a soft ceiling and floor keep the sheets in view until they blow off the side
-      const keep = y < 70 ? (70 - y) * 1.6 : y > innerHeight - 90 ? -(y - innerHeight + 90) * 1.6 : 0;
-      return [dir * (34 + 62 * g + 22 * Math.sin(y * 0.011 + t * 0.8)), -6 + 28 * Math.sin(x * 0.009 + t * 1.1) - 8 * g + keep];
+      return [dir * (34 + 62 * g + 22 * Math.sin(y * 0.011 + t * 0.8)), -4 + 26 * Math.sin(x * 0.009 + t * 1.1) - 6 * g];
     };
     const spawn = (now) => {
       const r = stack.getBoundingClientRect();
@@ -47,7 +45,7 @@
       const g = document.createElementNS(NS, 'g');
       g.innerHTML = `<path class="wf" d="${s.face}"/><path d="${s.face}"/><path class="wt" d="${s.lines}"/>`;
       svg.appendChild(g);
-      sheets.push({ g, x: r.left + r.width * (0.4 + Math.random() * 0.25), y: r.top + r.height * 0.3, vx: dir * (14 + Math.random() * 24), vy: -60 - Math.random() * 40, a: (Math.random() - 0.5) * 20, va: (Math.random() - 0.5) * 140, ph: Math.random() * 6, fs: 2.5 + Math.random() * 3, born: now, sc: 0.95 + Math.random() * 0.35 });
+      sheets.push({ g, x: r.left + r.width * (0.4 + Math.random() * 0.25), y: r.top + scrollY + r.height * 0.3, vx: dir * (14 + Math.random() * 24), vy: -60 - Math.random() * 40, a: (Math.random() - 0.5) * 20, va: (Math.random() - 0.5) * 140, ph: Math.random() * 6, fs: 2.5 + Math.random() * 3, born: now, sc: 0.95 + Math.random() * 0.35 });
     };
     const streak = (x, y) => {
       const p = document.createElementNS(NS, 'path'), len = 34 + Math.random() * 40, b = 4 + Math.random() * 5;
@@ -72,10 +70,10 @@
         s.ph += s.fs * dt; s.va += (Math.random() - 0.5) * 300 * dt - s.va * 0.6 * dt;
         s.x += s.vx * dt; s.y += s.vy * dt; s.a += s.va * dt;
         const flip = Math.cos(s.ph);                 // tumbling: the sheet turns edge-on and back
-        s.g.setAttribute('transform', `translate(${f(s.x)} ${f(s.y)}) rotate(${f(s.a)}) scale(${(s.sc).toFixed(2)} ${(s.sc * (0.25 + 0.75 * Math.abs(flip))).toFixed(2)})`);
+        s.g.setAttribute('transform', `translate(${f(s.x)} ${f(s.y - scrollY)}) rotate(${f(s.a)}) scale(${(s.sc).toFixed(2)} ${(s.sc * (0.25 + 0.75 * Math.abs(flip))).toFixed(2)})`);
         const edge = dir > 0 ? W + 40 - s.x : s.x + 40;
         s.g.style.opacity = String(Math.min(1, age * 4) * Math.min(1, Math.max(0, edge / 120)));
-        if (edge < 0 || age > 40) { s.g.remove(); sheets.splice(i, 1); }
+        if (edge < 0 || age > 90) { s.g.remove(); sheets.splice(i, 1); }
       }
       for (let i = streaks.length - 1; i >= 0; i--) {
         const s = streaks[i], u = (now - s.born) / s.life;

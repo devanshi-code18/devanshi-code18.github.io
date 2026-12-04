@@ -86,4 +86,23 @@ writeFileSync(new URL('../src/figures/wins-cup.svg', import.meta.url), svg);
 `;
   writeFileSync(new URL('../src/figures/judge-scale.svg', import.meta.url), out);
 }
+
+// ---- judging: a tri-fold project board (Mischief.astro swings the wings open and draws the content) --
+{
+  K = 444;
+  const C = [[58, 34], [114, 33], [115, 112], [57, 113]];            // centre panel
+  const Lw = [[22, 42], [58, 34], [57, 113], [24, 106]];             // left wing, hinged at x 58
+  const Rw = [[114, 33], [150, 41], [148, 105], [115, 112]];         // right wing, hinged at x 114
+  const line = (x0, y0, w, n, gap) => { let d = ''; for (let i = 0; i < n; i++) { const y = y0 + i * gap, len = w * (i === n - 1 ? 0.6 : 0.9); let s = `M${f(x0)} ${f(y)}`; for (let x = x0 + 4; x < x0 + len; x += 4) s += `L${f(x)} ${f(y + j(1.4))}`; d += s; } return d; };
+  let chart = `M64 92`; [[72, 84], [80, 88], [88, 72], [96, 76], [104, 58], [110, 60]].forEach(([x, y]) => { chart += `L${f(x + j(1))} ${f(y + j(1))}`; });
+  const bars = [[122, 18], [130, 30], [138, 24]].map(([x, h], i) => `M${x} 96L${x} ${96 - h}L${x + 5} ${96 - h}L${x + 5} 96`).join('');
+  const out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 18 156 120" aria-hidden="true" focusable="false" class="ink2 board">
+<path d="${seg(10, 122, 162, 122, 1)}"/><path class="thin" d="M40 109L36 121M132 108L136 121"/>
+<g class="wing wl"><path class="sh" d="${poly(Lw)}"/><path d="${quad(Lw)}"/><path class="draw thin" pathLength="1" d="${line(28, 54, 24, 6, 8)}"/></g>
+<g class="wing wr"><path class="sh" d="${poly(Rw)}"/><path d="${quad(Rw)}"/><path class="draw thin" pathLength="1" d="${bars}"/><path class="draw thin" pathLength="1" d="${line(121, 52, 22, 2, 7)}"/></g>
+<g class="mid"><path class="sh" d="${poly(C)}"/><path d="${quad(C)}"/><path class="draw" pathLength="1" d="${line(66, 44, 40, 1, 0)}"/><path class="draw thin" pathLength="1" d="M64 98L110 98M64 98L64 54"/><path class="draw chart" pathLength="1" d="${chart}"/></g>
+</svg>
+`;
+  writeFileSync(new URL('../src/figures/judge-board.svg', import.meta.url), out);
+}
 console.log('ok');
