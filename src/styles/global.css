@@ -871,3 +871,6 @@ html.night { --rule-h: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2
   .side-nav.glide .side-mark { transition: transform .42s cubic-bezier(.3, .7, .2, 1), width .42s cubic-bezier(.3, .7, .2, 1), height .42s, opacity .2s; }
 }
 @keyframes sm-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* wins: just the podium and the dropping blob, no burst lines */
+.fig-wins .a:not(.mv) { display: none !important; }
