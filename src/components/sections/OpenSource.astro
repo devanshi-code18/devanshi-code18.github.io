@@ -97,7 +97,9 @@ const label = (r, n, home) => (r === home ? `#${n}` : `${repoName(r) === 'FlashA
   const h = decodeURIComponent(location.hash.slice(1));
   if (OLD[h]) history.replaceState(null, '', `#${OLD[h]}`);
   let cur = null;
+  const ossSec = document.getElementById('open-source'), nav = document.querySelector('.oss-jump');
   const spy = () => {
+    if (ossSec.classList.contains('tabs')) return;   // on phones the tabs say which repository is open
     const line = innerHeight * 0.35;
     let on = null;
     for (const b of blocks) if (b.getBoundingClientRect().top <= line) on = b;
@@ -115,4 +117,58 @@ const label = (r, n, home) => (r === home ? `#${n}` : `${repoName(r) === 'FlashA
   ['load', 'pageshow', 'hashchange'].forEach((e) => addEventListener(e, () => requestAnimationFrame(spy)));
   addEventListener('resize', spy);
   spy();
+
+  // Phones: the row of repositories works as tabs, one repository at a time (tap a name, or swipe
+  // the list sideways). Laptops keep every repository stacked, with the sidebar beside them.
+  const phone = matchMedia('(max-width: 63.99rem)');
+  const keyOf = (id) => (id || '').replace(/^oss-/, '');
+  let shown = null;
+  const show = (key) => {
+    const b = blocks.find((x) => keyOf(x.id) === key) || shown || blocks[0];
+    shown = b;
+    blocks.forEach((x) => { x.hidden = x !== b; x.classList.toggle('on', x === b); });
+    chips.forEach((c) => {
+      const on = c.dataset.key === keyOf(b.id);
+      c.setAttribute('aria-selected', String(on));
+      if (on) { c.setAttribute('aria-current', 'true'); c.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } else c.removeAttribute('aria-current');
+    });
+  };
+  const mode = () => {
+    const tabs = phone.matches;
+    ossSec.classList.toggle('tabs', tabs);
+    if (tabs) {
+      nav.setAttribute('role', 'tablist');
+      chips.forEach((c) => c.setAttribute('role', 'tab'));
+      blocks.forEach((b) => b.setAttribute('role', 'tabpanel'));
+      const h = keyOf(decodeURIComponent(location.hash.slice(1)));
+      show(blocks.some((b) => keyOf(b.id) === h) ? h : keyOf((shown || blocks[0]).id));
+    } else {
+      nav.removeAttribute('role');
+      chips.forEach((c) => { c.removeAttribute('role'); c.removeAttribute('aria-selected'); });
+      blocks.forEach((b) => { b.hidden = false; b.removeAttribute('role'); });
+      cur = null; spy();
+    }
+  };
+  chips.forEach((c) => c.addEventListener('click', (e) => {
+    if (!ossSec.classList.contains('tabs')) return;
+    e.preventDefault();
+    show(c.dataset.key);
+    history.replaceState(null, '', `#oss-${c.dataset.key}`);
+    // if the row is stuck at the top, bring the start of the list back up to it
+    const y = nav.getBoundingClientRect().top + scrollY;
+    if (scrollY > y + 2) scrollTo({ top: y, behavior: 'smooth' });
+  }));
+  // swipe the open list sideways to move to the next or previous repository
+  let sx = 0, sy = 0;
+  ossSec.addEventListener('touchstart', (e) => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, { passive: true });
+  ossSec.addEventListener('touchend', (e) => {
+    if (!ossSec.classList.contains('tabs') || !shown) return;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) < 70 || Math.abs(dy) > 45) return;
+    const i = blocks.indexOf(shown), j = Math.max(0, Math.min(blocks.length - 1, i + (dx < 0 ? 1 : -1)));
+    if (j !== i) { show(keyOf(blocks[j].id)); history.replaceState(null, '', `#${blocks[j].id}`); }
+  }, { passive: true });
+  addEventListener('hashchange', () => { if (ossSec.classList.contains('tabs')) { const h = keyOf(decodeURIComponent(location.hash.slice(1))); if (blocks.some((b) => keyOf(b.id) === h)) show(h); } });
+  phone.addEventListener?.('change', mode);
+  mode();
 </script>
