@@ -2,10 +2,22 @@
 // (the deploy workflow also rebuilds every night, so new merges show up by themselves).
 import { SITE } from '../site.js';
 
-const NAMES = { 'vllm-project/vllm': 'vLLM', 'pytorch/ao': 'torchao', 'vllm-project/humming': 'Humming', 'vllm-project/flash-attention': 'FlashAttention (vLLM)', 'Dao-AILab/flash-attention': 'FlashAttention', 'flashinfer-ai/flashinfer': 'FlashInfer', 'vllm-project/perf-eval': 'perf-eval (vLLM)' };
+const NAMES = { 'vllm-project/vllm': 'vLLM', 'pytorch/ao': 'torchao', 'vllm-project/humming': 'Humming', 'vllm-project/flash-attention': 'FlashAttention (vLLM)', 'Dao-AILab/flash-attention': 'FlashAttention', 'flashinfer-ai/flashinfer': 'FlashInfer', 'vllm-project/perf-eval': 'perf-eval (vLLM)', 'NVIDIA/TensorRT-LLM': 'TensorRT-LLM', 'b10-tv/speculative-encoding': 'speculative-encoding' };
 
 // Used if GitHub can't be reached during the build.
 const FALLBACK = [
+  ['NVIDIA/TensorRT-LLM', 23191, 'Start a seeded request’s Philox offset at its sequence position', '2026-12-08'],
+  ['b10-tv/speculative-encoding', 10, 'vllm connector: serve published documents to vllm serve', '2026-12-06'],
+  ['b10-tv/speculative-encoding', 9, 'vllm connector: accept vLLM main’s composite attention backends', '2026-12-06'],
+  ['flashinfer-ai/flashinfer', 10334, 'Fill F_KEY_LO on the device for custom masks under use_cuda_graph=True', '2026-12-03'],
+  ['flashinfer-ai/flashinfer', 10280, 'Refuse an mm_mxfp8_mxfp4 weight that is not 32-byte aligned on SM100 / SM103', '2026-12-03'],
+  ['flashinfer-ai/flashinfer', 10273, 'Zero the V rows below a unit’s first visible key under key ranges and key sets', '2026-12-03'],
+  ['flashinfer-ai/flashinfer', 10279, 'Unroll the inner_steps() loop at trace time under CuTe DSL 4.9', '2026-12-02'],
+  ['flashinfer-ai/flashinfer', 10264, 'NaN pages before the window on the gather decode body and at pages of 1 to 4 keys', '2026-12-02'],
+  ['b10-tv/speculative-encoding', 7, 'encode: copy served prefixes to the CPU through pinned staging buffers', '2026-12-02'],
+  ['b10-tv/speculative-encoding', 4, 'Support vLLM main', '2026-12-02'],
+  ['b10-tv/speculative-encoding', 2, 'vllm connector: inject again when a preempted request resumes', '2026-12-02'],
+  ['b10-tv/speculative-encoding', 1, 'vllm connector: write injected K/V through the attention backend', '2026-12-02'],
   ['flashinfer-ai/flashinfer', 10228, 'Zero pre-window value rows in sliding-window attention', '2026-12-01'],
   ['Dao-AILab/flash-attention', 3241, 'Plan decode split counts for the sliding window, not the KV capacity', '2026-11-29'],
   ['vllm-project/vllm', 66683, 'Keep the prompt prefix cacheable in agent workloads', '2026-11-25'],

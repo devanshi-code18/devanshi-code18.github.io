@@ -44,11 +44,29 @@ export const OSS_REPOS = [
     ],
   },
   {
+    repo: 'NVIDIA/TensorRT-LLM', about: 'NVIDIA’s LLM inference library.',
+    items: [
+      { title: '115/192 → 181/192 resumed seeded requests draw the same next token', prs: [['NVIDIA/TensorRT-LLM', 23191]], text: 'as the uninterrupted request (Qwen3-8B, H100), as in Dynamo request migration and RL partial rollouts: the Philox offset now starts at the sequence position.' },
+    ],
+  },
+  {
+    repo: 'b10-tv/speculative-encoding', about: 'Cross-model KV cache translation, served in vLLM.',
+    items: [
+      { title: 'vllm serve loads published translated caches', prs: [['b10-tv/speculative-encoding', 10]], text: ': time to first token at 31k tokens 2.00 s → 0.44 s on H100, bitwise equal to a prefix-cache hit at TP 1 and 2.' },
+      { title: 'Runs on vLLM main', prs: [['b10-tv/speculative-encoding', 4]], text: ': answers match vLLM 0.24 word for word; an injected 32k-token prefix takes 0.033 s instead of 2.09 s of prefill (Qwen3-14B, H100).' },
+      { title: 'Translated prefixes reach fp8 KV caches', prs: [['b10-tv/speculative-encoding', 1]], text: ': injected K/V goes through the attention backend, with vLLM’s own quantization and scales; every fp8 run had stopped with an error.' },
+      { title: 'Preempted requests resume with their translated prefix', prs: [['b10-tv/speculative-encoding', 2]], text: ': on vLLM 0.24 a preempted request had stopped the engine; its answer is now token-identical to an unpreempted run.' },
+      { title: 'Faster prefix offload to the CPU', prs: [['b10-tv/speculative-encoding', 7]], text: ': two pinned staging buffers cut a 137k-token Qwen3-14B prefix’s copy from 12.39 s to 1.44 s on B200.' },
+      { title: 'Gemma 3 on vLLM main’s composite attention backends', prs: [['b10-tv/speculative-encoding', 9]], text: ': the engine had refused to start; injected tokens now give outputs bitwise equal to a prefix-cache hit (H100).' },
+    ],
+  },
+  {
     repo: FI, about: 'Kernel library for LLM serving.',
     items: [
       { title: 'No NaN output from batch-invariant sliding-window attention', prs: [[FI, 10228]], text: ': a NaN in a cache page before the window no longer leaks in (non-finite outputs 113 → 0 of 134 KV lengths in prefill, 114 → 0 in decode).' },
       { title: 'No NaN output under key ranges and custom masks', prs: [[FI, 10273]], text: ': a NaN page before the first visible key had made 105 of 309 tokens non-finite on B200.' },
-      { title: 'Batch-invariant kernels compile again under CuTe DSL 4.9', prs: [[FI, 10279]], text: ', which reached PyPI today and broke fresh installs.' },
+      { title: 'No NaN output under custom masks in CUDA graphs', prs: [[FI, 10334]], text: ': 2,727 of 2,757 query tokens had come out non-finite on B200; the bound is now filled on the device, with no host sync.' },
+      { title: 'Batch-invariant kernels compile again under CuTe DSL 4.9', prs: [[FI, 10279]], text: ', which broke fresh installs the day it reached PyPI.' },
       { title: 'Pre-quantized FP8 and FP4 experts load as stored', prs: [[FI, 10266]], text: 'into the batch-invariant MoE backends, with one copy of the experts.' },
       { title: 'Misaligned MXFP8 × MXFP4 weights refused instead of faulting', prs: [[FI, 10280]], text: 'on B200, where they had left a sticky CUDA error.' },
       { title: 'NaN-page tests at pages of 1–4 keys', prs: [[FI, 10264]], text: 'and on the gather decode path: all 11 fail when the bound is dropped.' },

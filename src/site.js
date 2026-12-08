@@ -19,8 +19,8 @@ export const SITE = {
   github: 'devanshi-code18',
   // Merged and open pull requests in these GitHub orgs are listed on the open-source page (fetched at build time).
   // her merged pull requests across every org she contributes to (the link she uses on applications)
-  mergedPRs: 'https://github.com/search?q=is%3Apr+is%3Amerged+author%3Adevanshi-code18+org%3Avllm-project+org%3Apytorch+org%3ADao-AILab+org%3Aflashinfer-ai+org%3Ab10-tv&type=pullrequests',
-  ossOrgs: ['vllm-project', 'pytorch', 'Dao-AILab', 'flashinfer-ai'],
+  mergedPRs: 'https://github.com/search?q=is%3Apr+is%3Amerged+author%3Adevanshi-code18+org%3Avllm-project+org%3Apytorch+org%3ADao-AILab+org%3Aflashinfer-ai+org%3Ab10-tv+org%3ANVIDIA&type=pullrequests',
+  ossOrgs: ['vllm-project', 'pytorch', 'Dao-AILab', 'flashinfer-ai', 'NVIDIA', 'b10-tv'],
   // Set to your Substack address (e.g. 'https://devanshi.substack.com') to list its posts under Writing too.
   substack: '',
 
