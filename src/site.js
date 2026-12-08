@@ -99,7 +99,7 @@ export const SITE = {
       { short: 'Trust4RSI-Agent', full: 'Trustworthy Evolution of AI Agents Workshop', href: 'https://trust4rsi-agent.github.io/AAAI2027/' },
       { short: 'CALE-AI', full: 'Evaluating AI Interventions: Causal and Longitudinal Human Effects Workshop', href: 'https://caleai.github.io/' },
     ] },
-    { short: 'WWW 2027', full: 'World Wide Web Conference', href: 'https://www2027.thewebconf.org/', workshops: [
+    { short: 'WWW 2027', full: 'The Web Conference', href: 'https://www2027.thewebconf.org/', workshops: [
       { short: 'LARS', full: 'LLM and Agents for Recommendation Systems Workshop', href: 'https://www2027.thewebconf.org/workshops/#workshop-lars' },
     ] },
     { short: 'WSDM 2027', full: 'ACM International Conference on Web Search and Data Mining', href: 'https://www.wsdm-conference.org/2027/', workshops: [
