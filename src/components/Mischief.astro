@@ -2,7 +2,7 @@
 // Mischief on the home page, in the same ink: confetti bursts out of the wins podium (click it for
 // more); the magnifying glass stamps a star next to each judging row; ink tokens stream down the
 // line beside each repository's list (faster while you scroll); a hummingbird flies around the
-// Humming section; PyTorch's logo is a precessing gyroscope with a ball skating inside its ring;
+// Humming section; PyTorch's logo is its own mark in ink, swaying a little while its dot drifts;
 // FlashInfer's flame flickers and throws embers. currentColor everywhere, so dark and light ink
 // both work. Nothing runs without scripts or with reduced motion: the still drawings stay.
 ---
@@ -154,24 +154,26 @@
       watch(hum, () => { if (active) return; active = true; hum.classList.add('bird-out'); until = 0; run(tick); }, () => { active = false; [tx, ty] = home(); until = 1e9; }, { threshold: 0.15 });
     }
 
-    // ---- PyTorch: its ring, with the dot turned into an eye that watches the balls go by -----------------
+    // ---- PyTorch: its own mark in ink (the open ring rising into a flame tip, and the dot); the dot ----
+    // drifts a little and the mark sways, nothing more
     const pt = document.querySelector('#oss-pytorch .repo-head .logo');
     if (pt) {
-      const s2 = el('svg', 'ptlogo', `<path d="${wobbleRing(13, 10, -0.95, 4.75, 36)}"/><path class="thin" d="${wobbleRing(9.5, 60, 0.4, 2.4, 14)}"/><circle class="c-f pupil" r="3.1" cx="0" cy="-2"/>`);
+      // ring centre C, outer and inner radii; the ring runs from END (upper right) round the bottom to
+      // TIP (upper left), where both edges leave it on their tangents and meet a vertical cut at x = TX
+      const C = [0, 4], RO = 12.4, RI = 8.4, END = -0.7, TIP = 3.93, TX = 1.6, DOT = [5.4, -8.1];
+      const P = (r, a, k) => { const rr = r * (1 + rnd(k) * 0.025); return [C[0] + Math.cos(a) * rr, C[1] + Math.sin(a) * rr]; };
+      const arc = (r, a0, a1, n, k) => Array.from({ length: n + 1 }, (_, i) => P(r, a0 + ((a1 - a0) * i) / n, k + i));
+      const tip = (r) => { const x = C[0] + Math.cos(TIP) * r, y = C[1] + Math.sin(TIP) * r; return [TX, y - (TX - x)]; };
+      const pts = [...arc(RO, END, TIP, 44, 10), tip(RO), tip(RI), ...arc(RI, TIP, END, 32, 70)];
+      const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${f(x)} ${f(y)}`).join('') + 'Z';
+      const s2 = el('svg', 'ptlogo', `<path d="${d}"/><circle class="c-f dot" r="1.7" cx="${DOT[0]}" cy="${DOT[1]}"/>`);
       s2.setAttribute('viewBox', '-20 -20 40 40'); s2.setAttribute('aria-hidden', 'true');
       pt.after(s2); pt.classList.add('replaced');
-      const pupil = s2.querySelector('.pupil');
-      let ex = 0, ey = -2;
-      s2.__look = (ang, t) => {
-        const tx = ang == null ? Math.sin(t * 0.7) * 3 : Math.cos(ang) * 6, ty = ang == null ? Math.sin(t * 1.1) * 2 - 1 : Math.sin(ang) * 6;
-        ex += (tx - ex) * 0.12; ey += (ty - ey) * 0.12;
-        pupil.setAttribute('cx', f(ex)); pupil.setAttribute('cy', f(ey));
-      };
-      // it glances about: a new direction every couple of seconds, held, then another
-      let on = false, ang = null, nextLook = 0;
+      const dot = s2.querySelector('.dot');
+      let on = false;
       const tick = (t) => {
-        if (t > nextLook) { nextLook = t + 1.4 + Math.random() * 2.2; ang = Math.random() < 0.3 ? null : Math.random() * Math.PI * 2; }
-        s2.__look(ang, t); s2.style.transform = `rotate(${f(Math.sin(t * 0.6) * 4)}deg)`;
+        dot.setAttribute('cx', f(DOT[0] + Math.sin(t * 0.9) * 0.6)); dot.setAttribute('cy', f(DOT[1] + Math.sin(t * 1.3) * 0.5));
+        s2.style.transform = `rotate(${f(Math.sin(t * 0.6) * 4)}deg)`;
         return on;
       };
       watch(s2, () => { on = true; run(tick); }, () => { on = false; }, { rootMargin: '60px 0px' });
@@ -312,8 +314,7 @@
   .fig-judge-lens.lens-out .lens { opacity: 0; transition: opacity .2s; }
   .fig-judge-lens.pokeable { cursor: pointer; }
   .ptlogo { display: inline-block; width: 2.7rem; height: 2.7rem; margin: -.35rem .3rem -.35rem -.25rem; vertical-align: middle; overflow: visible; color: var(--text); }
-  .ptlogo path { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
-  .ptlogo .thin { stroke-width: 1.1; }
+  .ptlogo path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   .ptlogo .c-f { fill: currentColor; stroke: none; }
   #open-source { position: relative; }
   .relay { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 1; color: var(--text); }
