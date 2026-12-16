@@ -1,12 +1,13 @@
 ---
-// The home page's main visual: a worn textile, built from code. A quatrefoil lattice (an old rug
-// motif, with its border band and fringe) is woven stitch by stitch on a cobalt ground, then worn
-// away: noise eats intentional gaps into it, its edges fray, and where it thins the threads break up
-// into a dithered pixel scatter. The cursor (or a finger) wears it away as it passes; it re-weaves
-// itself, stitch by stitch, a few seconds later. A tap sends a repair ripple that weaves it whole for
-// a moment before it wears back. A small pixel moth nibbles at it while nobody is touching it and
-// flutters round the cursor when someone is. Now and then a few columns of pixels slip.
-// It fills the hero panel (.relic) behind its words; the rug sits below them.
+// The home page's main visual: a worn textile, built from code. A printed lattice (an old rug's
+// quatrefoils and rosettes, joined by curling vines with leaves and tendrils, inside a vine border
+// with a fringe) is woven stitch by stitch on its ground, then worn away: noise eats gaps and holes
+// into it, eroded edges fray into hanging threads, and where it thins the threads break up into a
+// dithered pixel scatter. Night: cream thread on cobalt. Day: madder red printed on linen.
+// The cursor (or a finger) wears it away as it passes; it re-weaves itself, stitch by stitch, a few
+// seconds later. A tap sends a repair ripple that weaves it whole for a moment before it wears back.
+// A small pixel moth nibbles at it while nobody is touching it and flutters round the cursor when
+// someone is. Now and then a few columns of pixels slip. Colours come from CSS (--relic-*).
 // Reduced motion: one still frame. Without scripts: the panel's still picture (CSS background).
 ---
 <div class="relic-art" aria-hidden="true">
@@ -25,7 +26,13 @@
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const tagTL = art.querySelector('.rtag-tl'), tagBR = art.querySelector('.rtag-br'), tagP = art.querySelector('.rtag-ptr');
     const S = 2;                                   // one stitch = 2 CSS px
-    const THREAD = [240, 231, 210], GROUND = [14, 31, 156], MOTH = [255, 206, 140];
+    let THREAD = [240, 231, 210], GROUND = [14, 31, 156], MOTH = [255, 206, 140], SPARK = [255, 226, 170];
+    const hex = (v, d) => { const m = /#([0-9a-f]{6})/i.exec(v || ''); if (!m) return d; const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+    const readColours = () => {
+      const cs = getComputedStyle(panel);
+      THREAD = hex(cs.getPropertyValue('--relic-thread'), THREAD); GROUND = hex(cs.getPropertyValue('--relic-ground'), GROUND);
+      MOTH = hex(cs.getPropertyValue('--relic-moth'), MOTH); SPARK = hex(cs.getPropertyValue('--relic-spark'), SPARK);
+    };
     // ---- noise ------------------------------------------------------------------------------------
     const perm = new Uint8Array(512);
     { const p = [...Array(256).keys()]; let s = 0x2f6b; for (let i = 255; i > 0; i--) { s = (s * 1103515245 + 12345) & 0x7fffffff; const j = s % (i + 1); [p[i], p[j]] = [p[j], p[i]]; } for (let i = 0; i < 512; i++) perm[i] = p[i & 255]; }
@@ -42,110 +49,164 @@
     const BAYER = (() => { const m = [[0, 2], [3, 1]]; let b = m; for (let n = 2; n < 8; n *= 2) { const nb = []; for (let y = 0; y < n * 2; y++) { nb.push([]); for (let x = 0; x < n * 2; x++) nb[y].push(4 * b[y % n][x % n] + m[Math.floor(y / n)][Math.floor(x / n)]); } b = nb; } return Float32Array.from(b.flat(), (v) => (v + 0.5) / 64); })();
 
     // ---- the motif ----------------------------------------------------------------------------------
-    // one lattice tile, centred on a quatrefoil, in tile units (-0.5..0.5); returns true on a thread
-    const hyp = Math.hypot;
-    const tile = (u, v, hw) => {
-      const c = 0.15, rq = 0.165;
-      const q = Math.min(hyp(u - c, v), hyp(u + c, v), hyp(u, v - c), hyp(u, v + c)) - rq;
-      if (Math.abs(q) < hw) return true;                                       // the quatrefoil
+    const hyp = Math.hypot, TAU = Math.PI * 2;
+    // one lattice tile, in tile units (-0.5..0.5) round its centre; P picks a rosette or a quatrefoil
+    const tile = (u, v, hw, P) => {
       const r = hyp(u, v);
-      if (r < 0.03) return false;                                              // its flower's eye
-      if (r < 0.092 * (0.42 + 0.58 * Math.abs(Math.cos(2 * Math.atan2(v, u) + Math.PI / 2)))) return true;   // a four-petal flower
-      const au = Math.abs(u), av = Math.abs(v), cu = 0.5 - au, cvv = 0.5 - av, rc = hyp(cu, cvv);
-      if (Math.abs(rc - 0.088) < hw * 0.9) return true;                         // a knot where four tiles meet
-      const dd = Math.abs(au - av) / Math.SQRT2, along = (au + av) / Math.SQRT2;
-      if (dd < hw * 0.85 && along > 0.24 && along < 0.62) return true;          // stems out to the knots
-      if (cu + av < 0.055 || au + cvv < 0.055) return true;                    // small diamonds between
+      if (P) {                                                                  // a quatrefoil round a four-petal flower
+        const c = 0.15, rq = 0.165;
+        const q = Math.min(hyp(u - c, v), hyp(u + c, v), hyp(u, v - c), hyp(u, v + c)) - rq;
+        if (Math.abs(q) < hw) return true;
+        if (r > 0.03 && r < 0.092 * (0.42 + 0.58 * Math.abs(Math.cos(2 * Math.atan2(v, u) + Math.PI / 2)))) return true;
+      } else {                                                                  // a rosette: ring, eight petals, a heart
+        if (Math.abs(r - 0.205) < hw * 0.9) return true;
+        const th = Math.atan2(v, u);
+        if (r > 0.07 && r < 0.075 + 0.105 * Math.pow(Math.abs(Math.cos(4 * th)), 0.7)) return true;
+        if (r < 0.042) return true;
+      }
+      const au = Math.abs(u), av = Math.abs(v);
+      // where four tiles meet: a small rosette knot
+      const rc = hyp(0.5 - au, 0.5 - av);
+      if (Math.abs(rc - 0.06) < hw * 0.8 || rc < 0.022) return true;
+      // between two tiles: a small diamond bud
+      if ((0.5 - au) + av < 0.05 || au + (0.5 - av) < 0.05) return true;
+      // a vine out to each corner: an S-curve with two leaves and a curling tendril
+      const sx = u < 0 ? -1 : 1, sy = v < 0 ? -1 : 1, k = sx * sy;
+      const s = (au + av) / Math.SQRT2;                                        // along the diagonal
+      const oo = (au - av) / Math.SQRT2;                                       // across the diagonal
+      const s0 = P ? 0.235 : 0.24, s1 = 0.64, L = s1 - s0;
+      if (s > s0 && s < s1) {
+        const f = (s - s0) / L, oc = 0.055 * k * Math.sin(Math.PI * 2 * f) * (1 - 0.35 * f);
+        if (Math.abs(oo - oc) < hw * 0.9) return true;
+      }
+      // leaves, on the outside of each bend
+      for (const [fl, side] of [[0.25, 1], [0.75, -1]]) {
+        const sl = s0 + L * fl, ol = 0.055 * k * Math.sin(Math.PI * 2 * fl) + side * k * 0.045;
+        const ds = (s - sl - 0.012) / 0.043, dq = (oo - ol) / 0.02;
+        if (ds * ds + dq * dq < 1) return true;
+      }
+      // a tendril curling off the middle of the vine
+      const cs = s0 + L * 0.5 + 0.02, co = -k * 0.07, ps = s - cs, po = oo - co, rr = hyp(ps, po);
+      if (rr < 0.075) {
+        let ph = Math.atan2(po * k, ps); if (ph < 0) ph += TAU;
+        for (let n = 0; n < 2; n++) { const a = ph + TAU * n; if (a < TAU * 1.6 && Math.abs(rr - (0.008 + 0.0068 * a)) < hw * 0.75) return true; }
+      }
       return false;
     };
-    // the border band (b: across the band 0..1, a: along it in tile units)
+    // the border band (b: across the band 0..1, a: along it in tile units): two lines, a running vine with buds
     const band = (a, b, hw2) => {
-      if (Math.abs(b - 0.12) < hw2 || Math.abs(b - 0.88) < hw2) return true;   // two edge lines
-      const m = ((a % 0.5) + 0.5) % 0.5 - 0.25;                                // a running chain of diamonds
-      const dm = Math.abs(m) * 1.6 + Math.abs(b - 0.5);
-      if (Math.abs(dm - 0.2) < hw2 * 0.9) return true;
-      if (dm < 0.06) return true;
-      if (Math.abs(Math.abs(m) - 0.25) < 0.03 && Math.abs(b - 0.5) < 0.05) return true;
+      if (Math.abs(b - 0.1) < hw2 || Math.abs(b - 0.9) < hw2) return true;
+      const ph = (a / 0.9) * TAU, bc = 0.5 + 0.2 * Math.sin(ph);
+      if (Math.abs(b - bc) < hw2 * 1.05) return true;
+      const crest = Math.round((a / 0.9) - 0.25) + 0.25, ac = crest * 0.9, up = (Math.round(crest - 0.25) % 2 === 0);
+      for (const [x0, y0] of [[ac, up ? 0.3 : 0.7], [ac + 0.45, up ? 0.7 : 0.3]]) { const dx = (a - x0) / 0.075, dy = (b - y0) / 0.13; if (dx * dx + dy * dy < 1) return true; }
       return false;
     };
 
-    let W = 0, H = 0, gw = 0, gh = 0, N = 0, img = null, buf = null, base = null;
-    let patIdx = new Int32Array(0), patKind = new Uint8Array(0), Es = new Float32Array(0), Wr = new Float32Array(0), Rp = new Float32Array(0), shade = new Float32Array(0);
+    let W = 0, H = 0, gw = 0, gh = 0, N = 0, img = null, buf = null, base = null, vis = null;
+    let patIdx = new Int32Array(0), patKind = new Uint8Array(0), Es = new Float32Array(0), Wr = new Float32Array(0), Rp = new Float32Array(0), shade = new Float32Array(0), fr0 = new Float32Array(0);
     let rx0 = 0, ry0 = 0, rugW = 1, rugH = 1, total = 1, intact = 0;
+    const pack = (r, gg, b, a = 255) => (a << 24) | ((b | 0) << 16) | ((gg | 0) << 8) | (r | 0);
+    const clamp8 = (v) => Math.max(0, Math.min(255, v));
 
     function layout() {
       const w = panel.clientWidth, h = panel.clientHeight;
       if (w < 40 || h < 40) return false;
       if (Math.abs(w - W) < 1 && Math.abs(h - H) < 1 && gw) return true;
+      readColours();
       W = w; H = h; gw = Math.ceil(W / S); gh = Math.ceil(H / S); N = gw * gh;
       cv.width = gw; cv.height = gh; cv.style.width = `${gw * S}px`; cv.style.height = `${gh * S}px`;
-      img = g.createImageData(gw, gh); buf = new Uint32Array(img.data.buffer); base = new Uint32Array(N);
-      const pack = (r, gg, b, a = 255) => (a << 24) | (b << 16) | (gg << 8) | r;
+      img = g.createImageData(gw, gh); buf = new Uint32Array(img.data.buffer); base = new Uint32Array(N); vis = new Uint8Array(N);
       // where the rug sits: below the words, out to the panel's edges
       const copy = panel.querySelector('.relic-copy');
       const top = copy ? copy.offsetTop + copy.offsetHeight : H * 0.45;
-      const phone = W < 560, T = phone ? 17 : 21;
-      rx0 = Math.round((phone ? 10 : 18) / S); ry0 = Math.round((top + (phone ? 44 : 62)) / S);
+      const phone = W < 560, T = phone ? 26 : 32;
+      rx0 = Math.round((phone ? 12 : 20) / S); ry0 = Math.round((top + (phone ? 46 : 64)) / S);
       rugW = Math.max(1, gw - rx0); rugH = Math.max(1, gh - ry0);
-      const Bw = Math.round(T * 1.1), gap = Math.round(T * 0.35), lx = rx0 + Bw + gap, ly = ry0 + Bw + gap;
-      const hw = 0.8 / T, hw2 = 0.72 / Bw;
-      // the woven ground: cobalt with a twill rib, a little noise, and frayed edges
-      const fray = new Float32Array(N);
+      const Bw = Math.round(T * 0.85), gap = Math.round(T * 0.3), lx = rx0 + Bw + gap, ly = ry0 + Bw + gap;
+      const hw = 0.74 / T, hw2 = 0.8 / Bw;
+      // the woven ground: plain weave with slubs and a little noise; a frayed edge with loose
+      // warp and weft ends; a few holes worn through it, down in the rug
+      const cut = new Uint8Array(N), slubR = new Float32Array(gh), slubC = new Float32Array(gw);
+      for (let y = 0; y < gh; y++) slubR[y] = rnd(y, 21) > 0.86 ? (rnd(y, 22) - 0.5) * 22 : (rnd(y, 23) - 0.5) * 6;
+      for (let x = 0; x < gw; x++) slubC[x] = rnd(x, 24) > 0.9 ? (rnd(x, 25) - 0.5) * 16 : (rnd(x, 26) - 0.5) * 4;
+      const holeAt = (ix, iy) => iy > ry0 + 10 && fbm(ix / 26 + 70, iy / 26 + 30) + vnoise(ix / 6, iy / 6) * 0.12 > 0.27 - 0.08 * (ix / gw);
       for (let iy = 0; iy < gh; iy++) for (let ix = 0; ix < gw; ix++) {
         const i = iy * gw + ix, e = Math.min(ix, iy, gw - 1 - ix, gh - 1 - iy);
-        const fr = 1.2 + 2.6 * (vnoise(ix * 0.35, iy * 0.35) + 0.5) + rnd(i, 3) * 1.4;
-        if (e < fr) { base[i] = 0; fray[i] = 1; continue; }
-        const tw = ((ix + iy) % 3 === 0 ? -9 : 0) + (((ix - iy) & 3) === 0 ? 5 : 0);
-        const n = (rnd(i, 1) - 0.5) * 14 + vnoise(ix * 0.05, iy * 0.2) * 16, k = tw + n;
-        const fleck = rnd(i, 2) > 0.996 ? 40 : 0;
-        base[i] = pack(Math.max(0, GROUND[0] + k * 0.5 + fleck * 0.8), Math.max(0, GROUND[1] + k * 0.7 + fleck * 0.9), Math.min(255, GROUND[2] + k + fleck * 0.6));
+        const fr = 3 + 2.6 * (vnoise(ix * 0.3, iy * 0.3) + 0.5) + rnd(i, 3) * 1.6;
+        if (e < fr || holeAt(ix, iy)) { base[i] = 0; cut[i] = 1; continue; }
+        const k = (((ix + iy) & 1) ? -4 : 3) + slubR[iy] + slubC[ix] + (rnd(i, 1) - 0.5) * 10 + vnoise(ix * 0.05, iy * 0.2) * 12;
+        const fleck = rnd(i, 2) > 0.995 ? 26 : 0;
+        base[i] = pack(clamp8(GROUND[0] + k + fleck), clamp8(GROUND[1] + k + fleck), clamp8(GROUND[2] + k * 1.1 + fleck * 0.8));
+      }
+      // loose threads at every cut edge: warp ends run up and down, weft ends left and right
+      const loose = (ix, iy, dx, dy, len, i) => {
+        let x = ix, y = iy;
+        for (let j = 0; j < len; j++) {
+          x += dx; y += dy;
+          if (j > 1 && rnd(i, 40 + j) < 0.28) { if (dx) y += rnd(i, 60 + j) < 0.5 ? -1 : 1; else x += rnd(i, 60 + j) < 0.5 ? -1 : 1; }
+          if (x < 0 || y < 0 || x >= gw || y >= gh) break;
+          const n = y * gw + x; if (!cut[n]) break;
+          const m = 1.06 - j * 0.03;
+          base[n] = pack(clamp8(GROUND[0] * m + 6), clamp8(GROUND[1] * m + 6), clamp8(GROUND[2] * m + 4));
+        }
+      };
+      for (let iy = 1; iy < gh - 1; iy++) for (let ix = 1; ix < gw - 1; ix++) {
+        const i = iy * gw + ix; if (cut[i]) continue;
+        const p = rnd(i, 30);
+        if (cut[i - gw] && p < 0.42) loose(ix, iy, 0, -1, 2 + Math.floor(rnd(i, 31) * 6), i);
+        else if (cut[i + gw] && p < 0.42) loose(ix, iy, 0, 1, 2 + Math.floor(rnd(i, 31) * 6), i);
+        else if (cut[i - 1] && p < 0.3) loose(ix, iy, -1, 0, 2 + Math.floor(rnd(i, 31) * 4), i);
+        else if (cut[i + 1] && p < 0.3) loose(ix, iy, 1, 0, 2 + Math.floor(rnd(i, 31) * 4), i);
       }
       // the rug's threads: first where they run, then a fuzz of loose fibre round them
       const mask = new Uint8Array(N);
-      for (let iy = Math.max(0, ry0 - 5); iy < gh; iy++) for (let ix = rx0; ix < gw; ix++) {
+      for (let iy = Math.max(0, ry0 - 6); iy < gh; iy++) for (let ix = rx0; ix < gw; ix++) {
         const i = iy * gw + ix;
-        if (fray[i]) continue;
+        if (cut[i]) continue;
         let on = 0;
         const bx = ix - rx0, by = iy - ry0;
         if (by < 0) {                                                             // fringe above the border
-          if (bx % 3 === 0 && by >= -4 + Math.round(rnd(bx, 9) * 2)) on = 2;
-        } else if (bx < Bw && by < Bw) {                                          // the corner knot
-          const u = bx / Bw - 0.5, v = by / Bw - 0.5;
-          if (Math.abs(Math.max(Math.abs(u), Math.abs(v)) - 0.38) < hw2 || Math.abs(Math.abs(u) + Math.abs(v) - 0.3) < hw2 || hyp(u, v) < 0.08) on = 2;
+          if (bx % 3 === 0 && by >= -5 + Math.round(rnd(bx, 9) * 2.5)) on = 2;
+        } else if (bx < Bw && by < Bw) {                                          // the corner: a small rosette
+          const u = bx / Bw - 0.5, v = by / Bw - 0.5, r = hyp(u, v);
+          if (Math.abs(r - 0.36) < hw2 || (r > 0.1 && r < 0.12 + 0.16 * Math.abs(Math.cos(3 * Math.atan2(v, u)))) || r < 0.06) on = 2;
         } else if (bx < Bw) { if (band((by - Bw) / T, bx / Bw, hw2)) on = 2; }    // left border
         else if (by < Bw) { if (band((bx - Bw) / T, by / Bw, hw2)) on = 2; }      // top border
         else if (ix >= lx && iy >= ly) {
-          const tu = (ix - lx + 0.5) / T, tv = (iy - ly + 0.5) / T;
-          if (tile(tu - Math.floor(tu) - 0.5, tv - Math.floor(tv) - 0.5, hw)) on = 1;
+          const tu = (ix - lx + 0.5) / T, tv = (iy - ly + 0.5) / T, fu = Math.floor(tu), fv = Math.floor(tv);
+          if (tile(tu - fu - 0.5, tv - fv - 0.5, hw, (fu + fv) & 1)) on = 1;
         }
         mask[i] = on;
       }
       for (let iy = Math.max(1, ry0); iy < gh - 1; iy++) for (let ix = rx0 + 1; ix < gw - 1; ix++) {
         const i = iy * gw + ix;
-        if (mask[i] || fray[i]) continue;
-        if ((mask[i - 1] === 1 || mask[i + 1] === 1 || mask[i - gw] === 1 || mask[i + gw] === 1 || mask[i - 1] === 2 || mask[i + 1] === 2 || mask[i - gw] === 2 || mask[i + gw] === 2) && rnd(i, 11) < 0.34) mask[i] = 3;
+        if (mask[i] || cut[i]) continue;
+        if ((mask[i - 1] || mask[i + 1] || mask[i - gw] || mask[i + gw]) && mask[i - 1] !== 3 && rnd(i, 11) < 0.22) mask[i] = 3;
       }
       // how much of the relic survives at each thread: noise gaps, intact on the left, worn to the right
       const idx = [], kind = [], es = [], sh = [];
-      for (let iy = Math.max(0, ry0 - 5); iy < gh; iy++) for (let ix = rx0; ix < gw; ix++) {
+      for (let iy = Math.max(0, ry0 - 6); iy < gh; iy++) for (let ix = rx0; ix < gw; ix++) {
         const i = iy * gw + ix, on = mask[i];
         if (!on) continue;
         const bx = ix - rx0, by = iy - ry0;
         const xn = bx / rugW, yn = Math.max(0, by) / rugH;
         const low = fbm(ix / 46, iy / 46), mid = vnoise(ix / 11 + 40, iy / 11 + 9), hi = vnoise(ix / 3.2 + 7, iy / 3.2 + 77);
-        let e = 1.25 * low + 0.32 * mid + 0.17 * hi + 0.5 - (phone ? 0.95 : 1.25) * Math.pow(xn, 1.15) + 0.28 * yn;
+        let e = 1.25 * low + 0.32 * mid + 0.17 * hi + 0.55 - (phone ? 0.95 : 1.2) * Math.pow(xn, 1.15) + 0.28 * yn;
         if (on === 2) e += 0.18;                                                  // borders are tougher
         if (on === 3) e -= 0.2;                                                   // loose fibre goes first
         if (by < 0) e += 0.1 - 0.12 * (-by);
         idx.push(i); kind.push(on); es.push(e);
-        sh.push(on === 3 ? 0.62 + 0.2 * rnd(i, 5) : 0.86 + 0.14 * rnd(i, 5) - (((ix + 2 * iy) & 3) === 0 ? 0.07 : 0));
+        // printed ink is uneven: a mottle, and here and there the ground shows through
+        const mot = 0.86 + 0.14 * rnd(i, 5) + vnoise(ix / 5, iy / 5) * 0.12 - (rnd(i, 6) > 0.95 ? 0.22 : 0);
+        sh.push(on === 3 ? 0.55 + 0.2 * rnd(i, 5) : mot);
       }
       patIdx = Int32Array.from(idx); patKind = Uint8Array.from(kind); Es = Float32Array.from(es); shade = Float32Array.from(sh);
+      fr0 = Float32Array.from(idx, (i) => rnd(i, 13));
       Wr = new Float32Array(patIdx.length); Rp = new Float32Array(patIdx.length); total = Math.max(1, patKind.reduce((n, k) => n + (k !== 3), 0));
       panel.classList.add('woven');
-      if (tagTL) tagTL.textContent = `WARP ${gw} × WEFT ${gh}`;
-      tagTL && (tagTL.style.top = `${Math.max(0, ry0 * S - (phone ? 30 : 36))}px`);
-      if (tagP) { tagP.style.opacity = '0'; }
+      if (tagTL) { tagTL.textContent = `WARP ${gw} × WEFT ${gh}`; tagTL.style.top = `${Math.max(0, ry0 * S - (phone ? 32 : 40))}px`; }
+      if (tagP) tagP.style.opacity = '0';
       if (!moth.x) { moth.x = W * 0.7; moth.y = ry0 * S + rugH * S * 0.5; }
       return true;
     }
@@ -195,10 +256,9 @@
 
     // ---- one frame ---------------------------------------------------------------------------------
     const glitch = { until: 0, next: 0, cols: [] };
-    let tPrev = 0, lastTag = 0;
+    let tPrev = 0, lastTag = 0, msAvg = 0;
     const MOTH_A = ['x.......x', 'xx.....xx', 'xxx.x.xxx', 'xxxxxxxxx', '.xxxxxxx.', '..x.x.x..', '....x....'];
     const MOTH_B = ['...x.x...', '..xx.xx..', '..xxxxx..', '...xxx...', '..xxxxx..', '...x.x...', '....x....'];
-    let msAvg = 0;
     function frame(now) {
       if (!gw && !layout()) return;
       const c0 = performance.now();
@@ -208,7 +268,7 @@
       // the cursor wears what it passes over; pressing wears harder
       if (active && ptr.x > -1e3) {
         const d = Math.hypot(ptr.x - ptr.px, ptr.y - ptr.py);
-        if (d > 0.5) wear(ptr.px / S, ptr.py / S, ptr.x / S, ptr.y / S, W < 560 ? 14 : 17, Math.min(0.9, (ptr.down ? 0.5 : 0.26) + d * 0.004));
+        if (d > 0.5) wear(ptr.px / S, ptr.py / S, ptr.x / S, ptr.y / S, W < 560 ? 14 : 17, Math.min(0.9, (ptr.down ? 0.5 : 0.3) + d * 0.004));
         ptr.sp = ptr.sp * 0.8 + (d / Math.max(dt, 0.008)) * 0.2;
         ptr.px = ptr.x; ptr.py = ptr.y;
         if (tagP) { tagP.style.opacity = '1'; tagP.style.transform = `translate(${Math.round(ptr.x + 14)}px, ${Math.round(ptr.y + 12)}px)`; tagP.textContent = `${String(Math.round(ptr.x / S)).padStart(3, '0')}, ${String(Math.round(ptr.y / S)).padStart(3, '0')}`; }
@@ -241,9 +301,9 @@
         }
       }
       // compose: the ground, then each surviving thread; the thin ones break up into dither
-      buf.set(base);
+      buf.set(base); vis.fill(0);
       let alive = 0;
-      const dz = 0.13;
+      const dz = 0.13, G0 = GROUND[0], G1 = GROUND[1], G2 = GROUND[2];
       for (let k = 0; k < patIdx.length; k++) {
         const i = patIdx[k], ix = i % gw, iy = (i - ix) / gw;
         const drift = reduced ? 0 : vnoise(ix / 34 + t * 0.05, iy / 34 - t * 0.035) * 0.22;
@@ -251,18 +311,36 @@
         if (v < -dz) continue;
         let a = 1;
         if (v < dz) { const q = (v + dz) / (2 * dz); if (q < BAYER[(ix & 7) + ((iy & 7) << 3)]) continue; a = 0.62 + 0.3 * q; }
-        if (patKind[k] !== 3) alive++;
-        let m = shade[k] * a;
-        let r = THREAD[0] * m, gg = THREAD[1] * m, b = THREAD[2] * m;
-        if (a < 1) { r = r * 0.8 + GROUND[0] * 0.2; gg = gg * 0.8 + GROUND[1] * 0.2; b = b * 0.8 + GROUND[2] * 0.2; }
-        for (const [fx, fy, fr] of fronts) { const d = Math.abs(Math.hypot(ix - fx, iy - fy) - fr); if (d < 2.2) { r = 255; gg = 226; b = 170; } }
-        buf[i] = (255 << 24) | ((b | 0) << 16) | ((gg | 0) << 8) | (r | 0);
+        if (patKind[k] !== 3) { alive++; vis[i] = v > 0.02 ? 2 : 1; }
+        const m = shade[k];
+        let r = THREAD[0] * m + G0 * (1 - m), gg = THREAD[1] * m + G1 * (1 - m), b = THREAD[2] * m + G2 * (1 - m);
+        if (a < 1) { r = r * a + G0 * (1 - a); gg = gg * a + G1 * (1 - a); b = b * a + G2 * (1 - a); }
+        for (const [fx, fy, fr] of fronts) { const d = Math.abs(Math.hypot(ix - fx, iy - fy) - fr); if (d < 2.2) { r = SPARK[0]; gg = SPARK[1]; b = SPARK[2]; } }
+        buf[i] = pack(clamp8(r), clamp8(gg), clamp8(b));
       }
       intact = alive / total;
+      // where the print has worn through, threads hang off its edge like a fringe, swaying a little
+      for (let k = 0; k < patIdx.length; k++) {
+        const i = patIdx[k];
+        if (vis[i] !== 2 || fr0[k] > 0.22) continue;
+        const ix = i % gw, iy = (i - ix) / gw;
+        const down = iy + 1 < gh && !vis[i + gw], right = ix + 1 < gw && !vis[i + 1];
+        if (!down && !(right && fr0[k] < 0.1)) continue;
+        const len = 2 + Math.floor(fr0[k] * 26), sw = reduced ? 0 : Math.sin(t * 1.4 + ix * 0.21 + iy * 0.07);
+        let x = ix, y = iy;
+        for (let j = 1; j <= len; j++) {
+          if (down) { y++; x = ix + Math.round(sw * j * 0.22 + (rnd(i, 50 + (j >> 2)) - 0.5) * 1.2); } else { x++; y = iy + Math.round(sw * j * 0.15); }
+          if (x < 0 || y < 0 || x >= gw || y >= gh) break;
+          const n = y * gw + x;
+          if (vis[n] || !base[n]) break;
+          const m = 0.82 - j * 0.07; if (m < 0.3) break;
+          buf[n] = pack(THREAD[0] * m + G0 * (1 - m), THREAD[1] * m + G1 * (1 - m), THREAD[2] * m + G2 * (1 - m));
+        }
+      }
       // the moth, drawn in pixels, wings up and down
       if (!reduced) {
         const spr = Math.floor(moth.flap * 9) % 2 ? MOTH_A : MOTH_B, mx = Math.round(moth.x / S) - 4, my = Math.round(moth.y / S) - 3;
-        const col = (255 << 24) | (MOTH[2] << 16) | (MOTH[1] << 8) | MOTH[0];
+        const col = pack(MOTH[0], MOTH[1], MOTH[2]);
         for (let y = 0; y < spr.length; y++) for (let x = 0; x < 9; x++) if (spr[y][x] === 'x') { const X = mx + x, Y = my + y; if (X >= 0 && Y >= 0 && X < gw && Y < gh && base[Y * gw + X]) buf[Y * gw + X] = col; }
       }
       // glitch: now and then a few columns of pixels slip down; a fast cursor drags the ones under it
@@ -294,9 +372,12 @@
     function start() { if (running || reduced) return; running = true; tPrev = 0; requestAnimationFrame(loop); }
     const stop = () => { running = false; };
     const refresh = () => { if (layout()) frame(performance.now()); };
-    if (window.ResizeObserver) new ResizeObserver(() => { gw = 0; W = 0; refresh(); }).observe(panel);
-    addEventListener('load', () => { gw = 0; W = 0; refresh(); });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { gw = 0; W = 0; refresh(); });
+    const relayout = () => { gw = 0; W = 0; refresh(); };
+    if (window.ResizeObserver) new ResizeObserver(relayout).observe(panel);
+    addEventListener('load', relayout);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
+    // night and day weave in different colours
+    new MutationObserver(relayout).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     addEventListener('pageshow', () => { refresh(); if (onScreen && !document.hidden) start(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else if (onScreen) start(); });
     if (window.IntersectionObserver) new IntersectionObserver(([en]) => { onScreen = en.isIntersecting; if (onScreen && !document.hidden) start(); else stop(); }).observe(panel);

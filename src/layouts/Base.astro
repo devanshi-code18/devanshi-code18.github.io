@@ -281,7 +281,7 @@ const socials = SITE.links.filter((l) => l.label !== 'Google Scholar');
         const H = document.documentElement, b = document.querySelector('.ink-toggle');
         if (!b) return;
         const meta = document.querySelector('meta[name="theme-color"]');
-        const sync = () => { const dark = H.classList.contains('night'); b.setAttribute('aria-pressed', String(dark)); b.setAttribute('aria-label', dark ? 'Switch to day' : 'Switch to night'); if (meta) meta.setAttribute('content', dark ? '#0b1a8a' : '#f3f4f6'); };
+        const sync = () => { const dark = H.classList.contains('night'); b.setAttribute('aria-pressed', String(dark)); b.setAttribute('aria-label', dark ? 'Switch to day' : 'Switch to night'); if (meta) meta.setAttribute('content', dark ? '#0b1a8a' : '#f5f1ea'); };
         const flip = () => { const dark = !H.classList.contains('night'); H.classList.toggle('night', dark); try { localStorage.setItem('ink', dark ? 'night' : 'day'); } catch (e) {} sync(); };
         sync();
         b.addEventListener('click', () => {
