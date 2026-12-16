@@ -1,45 +1,36 @@
 ---
-// First visit in a session (home page only): a quick ink intro. A small matrix draws itself,
-// a few weights fill in as solid ink, then the cover lifts away with an inked edge. Under 1.5 s;
-// any click, key, scroll or touch skips it. Shown only when the head script adds `intro` to
-// <html> (scripts on, motion allowed), so without scripts nothing covers the page.
+// First visit in a session (home page only): a quick weaving intro. One tile of the rug's lattice
+// stitches itself in (a quatrefoil, its flower, stems out to four knots), the knots fill, then the
+// cover lifts away on a frayed edge. Under 1.5 s; any click, key, scroll or touch skips it. Shown only
+// when the head script adds `intro` to <html> (scripts on, motion allowed).
 const rnd = (k) => { const n = Math.sin(k * 127.1 + 311.7) * 43758.5453; return n - Math.floor(n) - 0.5; };
 const f = (n) => n.toFixed(1);
-let K = 3;
-const j = (a) => rnd(K += 1) * a;
-const seg = (x0, y0, x1, y1) => {
-  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, b = j(1.6);
-  return `M${f(x0 - ux * 1.2)} ${f(y0 - uy * 1.2)}Q${f((x0 + x1) / 2 - uy * b)} ${f((y0 + y1) / 2 + ux * b)} ${f(x1 + ux * 1.6)} ${f(y1 + uy * 1.6)}`;
-};
-const cell = 22, pitch = 30, h = cell / 2;
-const squares = [], blobs = [];
-const SOLID = [4, 0, 8, 5];
-for (let i = 0; i < 9; i++) {
-  const cx = (i % 3 - 1) * pitch, cy = (Math.floor(i / 3) - 1) * pitch;
-  const P = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([x, y]) => [cx + x + j(1.6), cy + y + j(1.6)]);
-  squares.push(P.map((p, k) => seg(...p, ...P[(k + 1) % 4])).join(''));
-  const s = SOLID.indexOf(i);
-  if (s >= 0) {
-    let d = '';
-    for (let a = 0; a < 16; a++) { const t = (a / 16) * Math.PI * 2, r = h * 0.78 * (1 + rnd(i * 40 + a) * 0.16); d += `${a ? 'L' : 'M'}${f(cx + Math.cos(t) * r)} ${f(cy + Math.sin(t) * r)}`; }
-    blobs.push({ d: d + 'Z', k: s });
-  }
-}
-const bx = 1.5 * pitch + 8, by = 1.5 * pitch + 4, lip = 9;
-const bracket = (sg) => `M${f(sg * (bx - lip))} ${f(-by)}L${f(sg * bx)} ${f(-by + 1)}Q${f(sg * (bx + 1.5))} 0 ${f(sg * bx)} ${f(by - 1)}L${f(sg * (bx - lip))} ${f(by)}`;
-// the cover's lower edge: a hand-drawn wave
-let edge = 'M0 0';
-for (let i = 0; i <= 40; i++) edge += `L${f(i * 2.5)} ${f(3.2 + Math.sin(i * 0.9) * 1.6 + rnd(i + 90) * 1.4)}`;
+// the quatrefoil: four lobes (radius r) round the centre, each an arc between two notches
+const c = 12, r = 11, t = (c + Math.sqrt(2 * r * r - c * c)) / 2;
+const N = [[t, t], [t, -t], [-t, -t], [-t, t]];
+const quat = `M${f(N[0][0])} ${f(N[0][1])}` + [1, 2, 3, 0].map((k) => `A${r} ${r} 0 1 0 ${f(N[k][0])} ${f(N[k][1])}`).join('') + 'Z';
+// the flower: four petals
+let flower = '';
+for (let a = 0; a <= 64; a++) { const th = (a / 64) * Math.PI * 2, rr = 7.5 * (0.42 + 0.58 * Math.abs(Math.cos(2 * th + Math.PI / 2))); flower += `${a ? 'L' : 'M'}${f(Math.cos(th) * rr)} ${f(Math.sin(th) * rr)}`; }
+const K = 38, knots = [[K, K], [K, -K], [-K, K], [-K, -K]];
+const stems = knots.map(([x, y]) => { const ux = Math.sign(x), uy = Math.sign(y); return `M${f(ux * 17)} ${f(uy * 17)}L${f(x - ux * 6.2)} ${f(y - uy * 6.2)}`; });
+const ring = (x, y, rr) => `M${f(x + rr)} ${f(y)}A${rr} ${rr} 0 1 1 ${f(x - rr)} ${f(y)}A${rr} ${rr} 0 1 1 ${f(x + rr)} ${f(y)}`;
+// the cover's lower edge: frayed, a stepped edge with a few loose threads hanging off it
+let edge = 'M0 0L0 3';
+for (let i = 0; i < 50; i++) { const y = 3 + Math.round((rnd(i + 90) + 0.5) * 3); edge += `L${f(i * 2)} ${y}L${f(i * 2 + 2)} ${y}`; }
 const edgeFill = edge + 'L100 0Z';
+let threads = '';
+for (let i = 0; i < 9; i++) { const x = 6 + i * 11 + rnd(i + 40) * 6; threads += `M${f(x)} 4Q${f(x + rnd(i) * 2)} 8 ${f(x + rnd(i + 3) * 3)} ${f(9 + (rnd(i + 7) + 0.5) * 5)}`; }
 ---
 <div class="intro-veil" aria-hidden="true">
-  <svg class="iv-mark" viewBox="-66 -60 132 120">
-    <path class="iv-br" pathLength="1" d={bracket(-1)} />
-    <path class="iv-br" pathLength="1" d={bracket(1)} />
-    {squares.map((d, i) => <path class="iv-sq" pathLength="1" style={`--i:${i}`} d={d} />)}
-    {blobs.map((b) => <path class="iv-bl" style={`--i:${b.k}`} d={b.d} />)}
+  <svg class="iv-mark" viewBox="-50 -50 100 100">
+    <path class="iv-br" pathLength="1" d={quat} />
+    <path class="iv-sq" style="--i:1" pathLength="1" d={flower} />
+    {stems.map((d, i) => <path class="iv-sq" pathLength="1" style={`--i:${i + 2}`} d={d} />)}
+    {knots.map(([x, y], i) => <path class="iv-sq" pathLength="1" style={`--i:${i + 4}`} d={ring(x, y, 6)} />)}
+    {knots.map(([x, y], i) => <circle class="iv-bl" style={`--i:${i}`} cx={x} cy={y} r="2.6" />)}
   </svg>
-  <svg class="iv-edge" viewBox="0 0 100 8" preserveAspectRatio="none"><path class="iv-edge-fill" d={edgeFill} /><path class="iv-edge-line" d={edge} /></svg>
+  <svg class="iv-edge" viewBox="0 0 100 18" preserveAspectRatio="none"><path class="iv-edge-fill" d={edgeFill} /><path class="iv-edge-line" d={threads} /></svg>
 </div>
 
 <script is:inline>
@@ -57,23 +48,23 @@ const edgeFill = edge + 'L100 0Z';
   .intro-veil { display: none; }
   html.intro .intro-veil { display: flex; position: fixed; inset: 0; z-index: 100; align-items: center; justify-content: center; background: var(--bg); animation: iv-lift .7s cubic-bezier(.7, 0, .2, 1) 1.15s both; }
   html.intro { overflow: hidden; }
-  .iv-mark { width: 132px; height: 120px; overflow: visible; }
-  .iv-mark path { fill: none; stroke: var(--text); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-  .iv-br { stroke-width: 2.1; stroke-dasharray: 1 1.1; stroke-dashoffset: 1.02; animation: iv-draw .35s ease .05s forwards; }
-  .iv-sq { stroke-dasharray: 1 1.1; stroke-dashoffset: 1.02; animation: iv-draw .32s ease forwards; animation-delay: calc(var(--i) * 45ms + .12s); }
-  .iv-mark .iv-bl { fill: var(--text); stroke: none; opacity: 0; transform: scale(.3); transform-box: fill-box; transform-origin: center; animation: iv-pop .28s cubic-bezier(.3, 1.6, .5, 1) forwards; animation-delay: calc(var(--i) * 80ms + .62s); }
-  .iv-edge { position: absolute; left: 0; right: 0; top: 100%; width: 100%; height: 22px; margin-top: -2px; }
+  .iv-mark { width: 132px; height: 132px; overflow: visible; color: var(--text); }
+  .iv-mark path { fill: none; stroke: var(--text); stroke-width: 2.4; stroke-linecap: square; stroke-linejoin: miter; }
+  .iv-br { stroke-width: 2.6; stroke-dasharray: 1 1.1; stroke-dashoffset: 1.02; animation: iv-draw .42s steps(14) .05s forwards; }
+  .iv-sq { stroke-dasharray: 1 1.1; stroke-dashoffset: 1.02; animation: iv-draw .3s steps(9) forwards; animation-delay: calc(var(--i) * 55ms + .2s); }
+  .iv-mark .iv-bl { fill: var(--text); stroke: none; shape-rendering: crispEdges; opacity: 0; transform: scale(.3); transform-box: fill-box; transform-origin: center; animation: iv-pop .28s cubic-bezier(.3, 1.6, .5, 1) forwards; animation-delay: calc(var(--i) * 80ms + .62s); }
+  .iv-edge { position: absolute; left: 0; right: 0; top: 100%; width: 100%; height: 30px; margin-top: -2px; }
   .iv-edge-fill { fill: var(--bg); }
-  .iv-edge-line { fill: none; stroke: var(--text); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+  .iv-edge-line { fill: none; stroke: var(--bg); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
   @keyframes iv-draw { to { stroke-dashoffset: 0; } }
   @keyframes iv-pop { to { opacity: 1; transform: none; } }
   @keyframes iv-lift { to { transform: translateY(calc(-100% - 30px)); } }
   /* the page's own arrival waits for the cover to lift */
-  html.intro .hero h1 { animation-delay: 1.55s !important; }
-  html.intro .hero > p:nth-of-type(1) { animation-delay: 2.1s !important; }
-  html.intro .hero > p:nth-of-type(2) { animation-delay: 2.2s !important; }
-  html.intro .hero > p:nth-of-type(3) { animation-delay: 2.3s !important; }
-  html.intro .hero > p:nth-of-type(n+4) { animation-delay: 2.4s !important; }
+  html.intro .hero h1, html.intro .relic-copy .kicker { animation-delay: 1.55s !important; }
+  html.intro .relic-copy > .one-liner:nth-of-type(2) { animation-delay: 2.1s !important; }
+  html.intro .relic-copy > .one-liner:nth-of-type(3) { animation-delay: 2.2s !important; }
+  html.intro .relic-copy > .one-liner:nth-of-type(4) { animation-delay: 2.3s !important; }
+  html.intro .relic-copy > .one-liner:nth-of-type(n+5) { animation-delay: 2.4s !important; }
   html.intro .side, html.intro .site-header, html.intro .top-links { animation-delay: 1.7s !important; }
   @media print { .intro-veil { display: none !important; } }
 </style>

@@ -130,7 +130,7 @@ const label = (r, n, home) => (r === home ? `#${n}` : `${repoName(r) === 'FlashA
     chips.forEach((c) => {
       const on = c.dataset.key === keyOf(b.id);
       c.setAttribute('aria-selected', String(on));
-      if (on) { c.setAttribute('aria-current', 'true'); c.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } else c.removeAttribute('aria-current');
+      if (on) { c.setAttribute('aria-current', 'true'); nav.scrollTo({ left: c.offsetLeft - (nav.clientWidth - c.offsetWidth) / 2, behavior: 'smooth' }); } else c.removeAttribute('aria-current');
     });
   };
   const mode = () => {

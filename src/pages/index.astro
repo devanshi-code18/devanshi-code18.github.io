@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import InkGrid from '../components/InkGrid.astro';
+import RelicWeave from '../components/RelicWeave.astro';
 import Reviewing from '../components/sections/Reviewing.astro';
 import OpenSource from '../components/sections/OpenSource.astro';
 import Hackathons from '../components/sections/Hackathons.astro';
@@ -12,10 +12,16 @@ const hasPosts = (await getWriting()).length > 0;
 ---
 <Base home>
   <section class="hero" id="top">
-    <h1>{SITE.name}</h1>
-    <InkGrid />
-    <p class="one-liner" set:html={SITE.oneLiner} />
-    <p class="one-liner contact">{SITE.contact}</p>
+    <div class="relic">
+      <RelicWeave />
+      <div class="relic-copy">
+        <p class="kicker" aria-hidden="true">Index #0</p>
+        <h1>{SITE.name}</h1>
+        <p class="one-liner" set:html={SITE.oneLiner} />
+        <p class="one-liner contact">{SITE.contact}</p>
+      </div>
+      <div class="relic-loom" aria-hidden="true"></div>
+    </div>
   </section>
   <OpenSource />
   <Reviewing />
