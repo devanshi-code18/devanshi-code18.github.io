@@ -1051,3 +1051,7 @@ html:not(.night) .ink-toggle:hover .it-disc { transform: scaleX(-1) rotate(-8deg
 .post-meta, .toc, .cite, .post-nav .k { font-family: var(--mono); font-size: .74rem; text-transform: uppercase; letter-spacing: .02em; }
 .prose img + em::before, .prose p:has(> img) + p > em:only-child::before { font-family: var(--mono); font-variant-caps: normal; text-transform: uppercase; font-size: .8em; }
 @media (max-width: 40rem) { .post-header h1 { font-size: 2.2rem; } }
+
+/* the open repository's mark, and the current section before the sidebar's script runs: a stitch in the ink colour */
+.oss-jump a[aria-current]::after, .oss-tabs [aria-selected="true"]::after { background: var(--stitch) left center / 100% 100% no-repeat; filter: none; height: 5px; }
+@media (min-width: 64rem) { .side-nav:not(.live) a[aria-current]::before { background: var(--accent); width: 2px; } }
