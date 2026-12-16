@@ -14,7 +14,7 @@ let flower = '';
 for (let a = 0; a <= 64; a++) { const th = (a / 64) * Math.PI * 2, rr = 7.5 * (0.42 + 0.58 * Math.abs(Math.cos(2 * th + Math.PI / 2))); flower += `${a ? 'L' : 'M'}${f(Math.cos(th) * rr)} ${f(Math.sin(th) * rr)}`; }
 const K = 38, knots = [[K, K], [K, -K], [-K, K], [-K, -K]];
 const stems = knots.map(([x, y]) => { const ux = Math.sign(x), uy = Math.sign(y); return `M${f(ux * 17)} ${f(uy * 17)}L${f(x - ux * 6.2)} ${f(y - uy * 6.2)}`; });
-const ring = (x, y, rr) => `M${f(x + rr)} ${f(y)}A${rr} ${rr} 0 1 1 ${f(x - rr)} ${f(y)}A${rr} ${rr} 0 1 1 ${f(x + rr)} ${f(y)}`;
+const ring = (x, y, rr) => `M${f(x)} ${f(y - rr)}L${f(x + rr)} ${f(y)}L${f(x)} ${f(y + rr)}L${f(x - rr)} ${f(y)}Z`;   // a knot: a small diamond outline
 // the cover's lower edge: frayed, a stepped edge with a few loose threads hanging off it
 let edge = 'M0 0L0 3';
 for (let i = 0; i < 50; i++) { const y = 3 + Math.round((rnd(i + 90) + 0.5) * 3); edge += `L${f(i * 2)} ${y}L${f(i * 2 + 2)} ${y}`; }
@@ -27,8 +27,8 @@ for (let i = 0; i < 9; i++) { const x = 6 + i * 11 + rnd(i + 40) * 6; threads +=
     <path class="iv-br" pathLength="1" d={quat} />
     <path class="iv-sq" style="--i:1" pathLength="1" d={flower} />
     {stems.map((d, i) => <path class="iv-sq" pathLength="1" style={`--i:${i + 2}`} d={d} />)}
-    {knots.map(([x, y], i) => <path class="iv-sq" pathLength="1" style={`--i:${i + 4}`} d={ring(x, y, 6)} />)}
-    {knots.map(([x, y], i) => <circle class="iv-bl" style={`--i:${i}`} cx={x} cy={y} r="2.6" />)}
+    {knots.map(([x, y], i) => <path class="iv-sq" pathLength="1" style={`--i:${i + 4}`} d={ring(x, y, 7.5)} />)}
+    {knots.map(([x, y], i) => <path class="iv-bl" style={`--i:${i}`} d={`M${x} ${y - 3.4}L${x + 3.4} ${y}L${x} ${y + 3.4}L${x - 3.4} ${y}Z`} />)}
   </svg>
   <svg class="iv-edge" viewBox="0 0 100 18" preserveAspectRatio="none"><path class="iv-edge-fill" d={edgeFill} /><path class="iv-edge-line" d={threads} /></svg>
 </div>
@@ -48,7 +48,7 @@ for (let i = 0; i < 9; i++) { const x = 6 + i * 11 + rnd(i + 40) * 6; threads +=
   .intro-veil { display: none; }
   html.intro .intro-veil { display: flex; position: fixed; inset: 0; z-index: 100; align-items: center; justify-content: center; background: var(--bg); animation: iv-lift .7s cubic-bezier(.7, 0, .2, 1) 1.15s both; }
   html.intro { overflow: hidden; }
-  .iv-mark { width: 132px; height: 132px; overflow: visible; color: var(--text); }
+  .iv-mark { width: 172px; height: 172px; overflow: visible; color: var(--text); }
   .iv-mark path { fill: none; stroke: var(--text); stroke-width: 2.4; stroke-linecap: square; stroke-linejoin: miter; }
   .iv-br { stroke-width: 2.6; stroke-dasharray: 1 1.1; stroke-dashoffset: 1.02; animation: iv-draw .42s steps(14) .05s forwards; }
   .iv-sq { stroke-dasharray: 1 1.1; stroke-dashoffset: 1.02; animation: iv-draw .3s steps(9) forwards; animation-delay: calc(var(--i) * 55ms + .2s); }

@@ -52,7 +52,7 @@
       if (r < 0.03) return false;                                              // its flower's eye
       if (r < 0.092 * (0.42 + 0.58 * Math.abs(Math.cos(2 * Math.atan2(v, u) + Math.PI / 2)))) return true;   // a four-petal flower
       const au = Math.abs(u), av = Math.abs(v), cu = 0.5 - au, cvv = 0.5 - av, rc = hyp(cu, cvv);
-      if (Math.abs(rc - 0.088) < hw * 0.9 || rc < 0.028) return true;          // a knot where four tiles meet
+      if (Math.abs(rc - 0.088) < hw * 0.9) return true;                         // a knot where four tiles meet
       const dd = Math.abs(au - av) / Math.SQRT2, along = (au + av) / Math.SQRT2;
       if (dd < hw * 0.85 && along > 0.24 && along < 0.62) return true;          // stems out to the knots
       if (cu + av < 0.055 || au + cvv < 0.055) return true;                    // small diamonds between
